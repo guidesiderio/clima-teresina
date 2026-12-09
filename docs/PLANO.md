@@ -1,0 +1,45 @@
+# Plano: Clima de Teresina — histórico do INMET mais coleta contínua
+
+## Objetivo
+
+Continuação do projeto `pipeline_weather` (em `../pipeline_weather`, somente leitura: reaproveite ideias e código copiando, sem alterar aquele repositório). Junta três partes:
+
+1. Carga histórica dos dados horários da estação automática do INMET em Teresina (A312) e, se existir, da estação convencional, cobrindo o máximo de anos disponíveis.
+2. Coleta contínua do clima atual na OpenWeatherMap rodando na nuvem (GitHub Actions agendado), e não mais no Airflow do PC, que parou em 2026-09-18 porque dependia do computador ligado.
+3. Painel comparando passado e presente.
+
+Pergunta que responde: Teresina está mais quente? Quantos dias acima de 40 °C por ano, se as noites esfriam menos (mínimas subindo), qual o mês mais quente de cada ano, como o B-R-O-BRÓ (setembro a dezembro) mudou, umidade mínima nos meses secos.
+
+## Fontes e contas
+
+- Dados históricos do INMET: https://portal.inmet.gov.br/dadoshistoricos (um zip por ano com todas as estações; CSV com cabeçalho de metadados, separador `;`, decimal `,`, codificação latin-1, horário UTC). Baixe ano a ano, extraia só os arquivos de Teresina, descarte o resto.
+- OpenWeatherMap: chave em `.env` como `OPENWEATHER_API_KEY` (a mesma do pipeline_weather).
+- Neon: `DATABASE_URL` e `DATABASE_URL_UNPOOLED` em `.env` (o mesmo banco do pipeline_weather). Use o schema `clima_teresina`. A tabela `public.clima_atual` tem 4 leituras antigas; pode lê-la e copiar as leituras para o seu schema, mas não a altere.
+- Configure `OPENWEATHER_API_KEY` e `DATABASE_URL` como segredos do GitHub Actions com `gh secret set`.
+
+## Stack
+
+Python 3.12 + uv, DuckDB + Parquet para o histórico, Postgres (Neon) para a coleta contínua, GitHub Actions com cron horário para a coleta, painel Vite + React + TS na Vercel lendo agregados estáticos do histórico e uma função serverless (ou JSON gerado periodicamente pelo Actions) para as leituras recentes.
+
+## Tarefas (núcleo)
+
+- [ ] Estrutura do repositório (uv, ruff, pytest, CI), README inicial explicando a relação com o pipeline_weather.
+- [ ] Primeiro passo da ideia: baixar um ano do INMET, abrir o CSV de Teresina no DuckDB e documentar o formato em `docs/dados.md`.
+- [ ] Ingestão histórica: download idempotente de todos os anos, extração só de Teresina, parser robusto (cabeçalho, -9999 e vazios como nulos, decimal com vírgula, mudanças de layout entre anos, UTC → America/Fortaleza), Parquet particionado por ano; testes com trechos reais como fixture.
+- [ ] Qualidade dos dados: cobertura por ano (horas faltantes), valores impossíveis, relatório em `docs/qualidade.md`; as métricas anuais só usam anos com cobertura suficiente (limite documentado).
+- [ ] Métricas no DuckDB: máxima e mínima diárias, dias ≥ 40 °C por ano, noites quentes (mínima ≥ 25 °C), mês mais quente de cada ano, tendência por década (regressão simples com intervalo), umidade mínima nos meses secos; testes.
+- [ ] Coleta contínua: coletor OpenWeatherMap → Neon com carga idempotente (chave em cidade + horário observado), workflow do GitHub Actions a cada hora com os segredos configurados; rode o workflow uma vez manualmente (`gh workflow run`) e confirme a linha no Neon.
+- [ ] Painel: "Teresina está mais quente?" com a resposta direta no topo, gráficos de série histórica, dias acima de 40 °C por ano, mapa de calor ano × mês, comparação do mês atual com a média histórica, leituras recentes da coleta contínua.
+- [ ] Deploy na Vercel; URL no README.
+- [ ] README completo com diagrama Mermaid e `docs/analise.md` com os achados e as limitações (troca de sensores, falhas de cobertura, estação dentro da cidade).
+
+## Extras
+
+- [ ] Atualização automática do histórico do INMET uma vez por ano/mês pelo Actions.
+- [ ] Comparar com reanálise (ERA5 via Open-Meteo Historical API, gratuita e sem chave) para preencher lacunas e validar.
+- [ ] Exportar as tabelas diárias para o Neon (schema `clima_teresina`) para o projeto pergunte-aos-dados.
+
+## Melhorias futuras
+
+- Outras capitais do Nordeste para comparação.
+- Alerta de onda de calor.
