@@ -1,0 +1,32 @@
+name: Coleta horária
+
+on:
+  schedule:
+    # Minuto 17 para fugir do pico do início da hora, quando o GitHub atrasa ou descarta execuções.
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: coleta
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - name: Instala as dependências
+        run: uv sync --frozen --no-dev
+      - name: Coleta o clima atual e grava no Neon
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          OPENWEATHER_API_KEY: ${{ secrets.OPENWEATHER_API_KEY }}
+        run: uv run --no-sync clima-teresina coletar

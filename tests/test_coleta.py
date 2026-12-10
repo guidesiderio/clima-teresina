@@ -1,0 +1,148 @@
+from datetime import UTC, datetime
+
+import pytest
+import requests
+
+from clima_teresina import coleta
+
+# Resposta real da API (2026-12-10), com campos opcionais acrescentados para o teste.
+RESPOSTA = {
+    "coord": {"lon": -42.8019, "lat": -5.0892},
+    "weather": [{"id": 800, "main": "Clear", "description": "céu limpo", "icon": "01n"}],
+    "base": "stations",
+    "main": {
+        "temp": 25.84,
+        "feels_like": 26.71,
+        "temp_min": 25.84,
+        "temp_max": 25.84,
+        "pressure": 1011,
+        "humidity": 83,
+    },
+    "visibility": 10000,
+    "wind": {"speed": 1.54, "deg": 90, "gust": 3.1},
+    "rain": {"1h": 0.42},
+    "clouds": {"all": 0},
+    "dt": 1797_570_600,
+    "sys": {"country": "BR", "sunrise": 1797_501_000, "sunset": 1797_546_000},
+    "timezone": -10800,
+    "id": 3386496,
+    "name": "Teresina",
+    "cod": 200,
+}
+
+
+class SessaoFalsa:
+    def __init__(self, status=200, corpo=None, erro=None):
+        self.status, self.corpo, self.erro = status, corpo or RESPOSTA, erro
+        self.chamadas = []
+
+    def get(self, url, params, timeout):
+        self.chamadas.append((url, params, timeout))
+        if self.erro:
+            raise self.erro
+
+        class Resposta:
+            status_code = self.status
+            text = '{"cod": 401, "message": "Invalid API key"}'
+
+            def json(_):
+                return self.corpo
+
+        return Resposta()
+
+
+class ConexaoFalsa:
+    def __init__(self, rowcount=1):
+        self.sql, self.rowcount = [], rowcount
+
+    def execute(self, sql, params=None):
+        self.sql.append((sql, params))
+
+        class Cursor:
+            rowcount = self.rowcount
+
+        return Cursor()
+
+
+def test_normalizar_resposta_completa():
+    extraido = datetime(2026, 12, 10, 5, 11, tzinfo=UTC)
+    linha = coleta.normalizar(RESPOSTA, extraido)
+    assert set(linha) == set(coleta.COLUNAS)
+    assert linha["id_cidade"] == 3386496
+    assert linha["observado_em"] == datetime.fromtimestamp(1797_570_600, tz=UTC)
+    assert linha["temperatura_c"] == 25.84
+    assert linha["umidade_pct"] == 83
+    assert linha["vento_rajada_ms"] == 3.1
+    assert linha["chuva_1h_mm"] == 0.42
+    assert linha["descricao"] == "céu limpo"
+    assert linha["nascer_do_sol"].tzinfo is UTC
+    assert linha["extraido_em"] == extraido
+    assert linha["resposta"] is RESPOSTA
+
+
+def test_normalizar_sem_campos_opcionais():
+    minima = {"dt": 1797_570_600, "id": 3386496, "main": {"temp": 30}}
+    linha = coleta.normalizar(minima, datetime.now(UTC))
+    assert linha["cidade"] == "Teresina"
+    assert linha["chuva_1h_mm"] == 0.0  # sem o bloco "rain" a API indica que não choveu
+    assert linha["vento_rajada_ms"] is None
+    assert linha["descricao"] is None
+
+
+@pytest.mark.parametrize("campo", ["dt", "id", "main"])
+def test_normalizar_rejeita_resposta_incompleta(campo):
+    incompleta = {k: v for k, v in RESPOSTA.items() if k != campo}
+    with pytest.raises(coleta.ErroColeta):
+        coleta.normalizar(incompleta, datetime.now(UTC))
+
+
+def test_buscar_usa_coordenadas_e_unidades_metricas():
+    sessao = SessaoFalsa()
+    assert coleta.buscar_clima_atual("chave", sessao) == RESPOSTA
+    _, params, timeout = sessao.chamadas[0]
+    assert params["lat"] == coleta.LATITUDE and params["lon"] == coleta.LONGITUDE
+    assert params["units"] == "metric" and params["lang"] == "pt_br"
+    assert timeout == coleta.TIMEOUT_SEGUNDOS
+
+
+def test_erro_http_nao_vaza_a_chave():
+    with pytest.raises(coleta.ErroColeta) as erro:
+        coleta.buscar_clima_atual("segredo123", SessaoFalsa(status=401))
+    assert "401" in str(erro.value)
+    assert "segredo123" not in str(erro.value)
+
+
+def test_erro_de_rede_nao_vaza_a_url_com_a_chave():
+    falha = requests.ConnectionError("https://api...?appid=segredo123")
+    with pytest.raises(coleta.ErroColeta) as erro:
+        coleta.buscar_clima_atual("segredo123", SessaoFalsa(erro=falha))
+    assert "segredo123" not in str(erro.value)
+    assert erro.value.__cause__ is None
+
+
+def test_gravar_e_idempotente_pela_chave():
+    linha = coleta.normalizar(RESPOSTA, datetime.now(UTC))
+    con = ConexaoFalsa(rowcount=1)
+    assert coleta.gravar(con, linha) is True
+    sql, valores = con.sql[0]
+    assert "on conflict (id_cidade, observado_em) do nothing" in sql
+    assert len(valores) == len(coleta.COLUNAS)
+    assert sql.count("%s") == len(coleta.COLUNAS)
+    assert coleta.gravar(ConexaoFalsa(rowcount=0), linha) is False
+
+
+def test_carregar_env_nao_sobrescreve(tmp_path, monkeypatch):
+    arquivo = tmp_path / ".env"
+    arquivo.write_text("# comentário\nA_TESTE='um'\nB_TESTE=dois\nlixo\n", encoding="utf-8")
+    monkeypatch.delenv("A_TESTE", raising=False)
+    monkeypatch.setenv("B_TESTE", "já definida")
+    coleta.carregar_env(arquivo)
+    assert coleta.variavel("A_TESTE") == "um"
+    assert coleta.variavel("B_TESTE") == "já definida"
+    monkeypatch.delenv("A_TESTE")
+
+
+def test_variavel_ausente(monkeypatch):
+    monkeypatch.setenv("VAZIA_TESTE", "  ")
+    with pytest.raises(coleta.ErroColeta):
+        coleta.variavel("VAZIA_TESTE")

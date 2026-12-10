@@ -84,6 +84,30 @@ def cmd_metricas(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_coletar(args: argparse.Namespace) -> int:
+    from zoneinfo import ZoneInfo
+
+    from clima_teresina import coleta
+
+    coleta.carregar_env()
+    try:
+        resultado = coleta.coletar(coleta.variavel("DATABASE_URL"), coleta.variavel("OPENWEATHER_API_KEY"))
+    except coleta.ErroColeta as erro:
+        print(f"Erro na coleta: {erro}", file=sys.stderr)
+        return 1
+    leitura = resultado["leitura"]
+    local = leitura["observado_em"].astimezone(ZoneInfo("America/Fortaleza"))
+    situacao = "nova" if resultado["nova"] else "já gravada"
+    print(
+        f"{local:%Y-%m-%d %H:%M} (hora local): {leitura['temperatura_c']:.1f} °C, "
+        f"umidade {leitura['umidade_pct']}%, {leitura['descricao']} [{situacao}]"
+    )
+    if resultado["legado_copiado"]:
+        print(f"{resultado['legado_copiado']} leituras copiadas de public.clima_atual")
+    print(f"{resultado['total']} leituras em {coleta.TABELA}")
+    return 0
+
+
 def cmd_tudo(args: argparse.Namespace) -> int:
     codigo = cmd_baixar(args)
     cmd_processar(args)
@@ -115,6 +139,9 @@ def construir_parser() -> argparse.ArgumentParser:
     metricas = sub.add_parser("metricas", help="calcula as métricas e grava os agregados em JSON")
     metricas.add_argument("--saida", type=Path, default=PASTA_DADOS / "processed" / "metricas.json")
     metricas.set_defaults(func=cmd_metricas)
+
+    coletar = sub.add_parser("coletar", help="grava o clima atual da OpenWeatherMap no Neon")
+    coletar.set_defaults(func=cmd_coletar)
 
     tudo = sub.add_parser("tudo", help="baixar, processar, qualidade e metricas em sequência")
     tudo.add_argument("--anos", type=_intervalo_anos, help="anos a baixar (padrão: todos)")
