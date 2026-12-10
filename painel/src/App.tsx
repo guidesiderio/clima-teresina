@@ -5,29 +5,39 @@ import { CicloAnual } from './componentes/CicloAnual'
 import { Listras } from './componentes/Listras'
 import { MapaCalor } from './componentes/MapaCalor'
 import { PainelAnual } from './componentes/PainelAnual'
+import { SerieLonga } from './componentes/SerieLonga'
 import { BotaoTema } from './componentes/Tema'
+import { ViesAnual } from './componentes/ViesAnual'
 import { MESES, comSinal, num, recorde, responder, serie, ultimoMesContraNormal, type Metricas } from './lib/dados'
+import { anosSuspeitos, saltoDoVies, validacaoDe, veredictoLongo, type Reanalise } from './lib/reanalise'
 
 const REPO = 'https://github.com/guidesiderio/clima-teresina'
 
 export default function App() {
   const [m, setM] = useState<Metricas | null>(null)
+  const [r, setR] = useState<Reanalise | null>(null)
   const [erro, setErro] = useState(false)
 
   useEffect(() => {
     fetch('/dados/metricas.json')
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((resp) => (resp.ok ? resp.json() : Promise.reject(new Error(String(resp.status)))))
       .then(setM)
       .catch(() => setErro(true))
+    // A reanálise é um complemento: se faltar, a página segue só com a estação.
+    fetch('/dados/reanalise.json')
+      .then((resp) => (resp.ok ? resp.json() : Promise.reject(new Error(String(resp.status)))))
+      .then(setR)
+      .catch(() => setR(null))
   }, [])
 
   if (erro) return <main className="vazio">Não foi possível carregar os dados do histórico.</main>
   if (!m) return <main className="vazio mono">carregando duas décadas de calor…</main>
-  return <Pagina m={m} />
+  return <Pagina m={m} r={r} />
 }
 
-function Pagina({ m }: { m: Metricas }) {
+function Pagina({ m, r }: { m: Metricas; r: Reanalise | null }) {
   const resposta = responder(m)
+  const longo = r ? veredictoLongo(r) : null
   const tMax = m.tendencias.anomalia_mensal_temp_max
   const tMin = m.tendencias.anomalia_mensal_temp_min
   const anoInicial = m.anual[0].ano
@@ -62,6 +72,11 @@ function Pagina({ m }: { m: Metricas }) {
             </h1>
             <p className={`resposta veredito-${resposta.veredito}`}>{resposta.titulo}</p>
             <p className="resposta-detalhe">{resposta.subtitulo}</p>
+            {longo && (
+              <p className="resposta-longa">
+                {longo} <a href="#c6">Ver a reanálise</a>
+              </p>
+            )}
           </div>
           {tMax && (
             <aside className="numero-grande revelar" style={{ ['--i' as string]: 1 }} aria-label="Tendência das máximas">
@@ -221,10 +236,12 @@ function Pagina({ m }: { m: Metricas }) {
           </div>
         </section>
 
-        <section className="capitulo agora-capitulo" aria-labelledby="c6">
+        {r && <CapituloReanalise m={m} r={r} />}
+
+        <section className="capitulo agora-capitulo" aria-labelledby="c7">
           <header>
-            <span className="numeral">VI</span>
-            <h2 id="c6">Agora em Teresina</h2>
+            <span className="numeral">VII</span>
+            <h2 id="c7">Agora em Teresina</h2>
             <p>O histórico do INMET chega com um ou dois meses de atraso. Para o presente, uma leitura por hora.</p>
           </header>
           <Agora m={m} />
@@ -249,11 +266,154 @@ function Pagina({ m }: { m: Metricas }) {
           </p>
         </section>
         <p className="mono assinatura">
-          Fonte: INMET (dados históricos) e OpenWeatherMap · atualizado em {m.gerado_em.split('-').reverse().join('/')} ·{' '}
+          Fonte: INMET (dados históricos), ERA5 do Copernicus/ECMWF pelo Open-Meteo e OpenWeatherMap · atualizado em {m.gerado_em.split('-').reverse().join('/')} ·{' '}
           <a href={REPO}>código e método</a>
         </p>
       </footer>
     </>
+  )
+}
+
+function CapituloReanalise({ m, r }: { m: Metricas; r: Reanalise }) {
+  const salto = saltoDoVies(r)
+  const vMax = validacaoDe(r, 'temp_max')
+  const vMin = validacaoDe(r, 'temp_min')
+  const suspeitos = anosSuspeitos(r)
+  const tMax = r.tendencias.era5_1961_temp_max
+  const tMin = r.tendencias.era5_1961_temp_min
+  const preMax = r.tendencias.preenchido_temp_max
+  const mesmosAnos = r.tendencias.era5_anos_validos_inmet_temp_max
+  const estacaoMax = serie(m, 'temp_max_media').filter((p) => p.valor !== null)
+  const estacaoMin = serie(m, 'temp_min_media').filter((p) => p.valor !== null)
+  const anoMudanca = Number(r.mudanca_coordenadas.slice(0, 4))
+  const so5 = r.anual_preenchido.filter((a) => a.meses_inmet < 6).map((a) => a.ano)
+
+  return (
+    <section className="capitulo" aria-labelledby="c6">
+      <header>
+        <span className="numeral">VI</span>
+        <h2 id="c6">Oito décadas de reanálise</h2>
+        <p>
+          O ERA5 é a reconstrução do clima do planeta feita pelo serviço europeu Copernicus: um modelo do tempo
+          alimentado com tudo o que foi medido desde 1940, numa grade de uns 28 km. Ele não substitui a estação, mas cobre
+          os anos em que ela não existia ou falhou.
+        </p>
+      </header>
+      <div className="dupla">
+        <SerieLonga
+          titulo="Média das máximas diárias"
+          era5={r.era5_anual.map((a) => ({ ano: a.ano, valor: a.temp_max_media }))}
+          estacao={estacaoMax}
+          tendencia={tMax}
+          cor="var(--sol)"
+        />
+        <SerieLonga
+          titulo="Média das mínimas diárias"
+          era5={r.era5_anual.map((a) => ({ ano: a.ano, valor: a.temp_min_media }))}
+          estacao={estacaoMin}
+          tendencia={tMin}
+          cor="var(--noite)"
+        />
+      </div>
+      <p className="legenda mono">
+        linha: ERA5, média anual · losangos: anos completos da estação A312 · tracejado: tendência desde 1961
+      </p>
+
+      <section className="fatos" aria-label="O que a comparação mostra">
+        {vMax && (
+          <article>
+            <span className="fato-numero">{num(vMax.correlacao_diaria, 2)}</span>
+            <p>
+              é a correlação dia a dia entre a máxima da estação e a do ERA5 em {vMax.dias.toLocaleString('pt-BR')} dias. Nas
+              mínimas cai para {num(vMin?.correlacao_diaria, 2)}
+              {vMin && (
+                <>
+                  {' '}
+                  e a estação mede noites {num(Math.abs(vMin.vies))} °C mais {vMin.vies < 0 ? 'frias' : 'quentes'}, em
+                  média
+                </>
+              )}
+              : ela registra o extremo de cada hora num ponto só, e a reanálise suaviza os extremos numa célula de 28 km
+              que mistura cidade, mata e rio.
+            </p>
+          </article>
+        )}
+        {salto && (
+          <article>
+            <span className="fato-numero">{comSinal(salto.diferenca)}°</span>
+            <p>
+              foi o salto da máxima da estação em relação ao ERA5 a partir de {salto.ano}, quando o INMET passou a informar
+              coordenadas 4 km ao norte. Antes a diferença era de {comSinal(salto.antes, 2)} °C; depois, {comSinal(salto.depois, 2)}{' '}
+              °C. Parte do aquecimento recente da estação pode ser só isso.
+            </p>
+          </article>
+        )}
+        {preMax && mesmosAnos && (
+          <article>
+            <span className="fato-numero">{comSinal(preMax.inclinacao_por_decada)}°</span>
+            <p>
+              por década é a tendência das máximas da estação com as lacunas preenchidas pelo ERA5 ({Math.round(preMax.x_inicio)}–
+              {Math.round(preMax.x_fim)}), ainda sem significância (IC 95% {comSinal(preMax.ic95_inferior)} a{' '}
+              {comSinal(preMax.ic95_superior)}). Nos mesmos anos, o próprio ERA5 dá {comSinal(mesmosAnos.inclinacao_por_decada)} °C:
+              vinte anos são curtos demais.
+            </p>
+          </article>
+        )}
+      </section>
+
+      <div className="vies-bloco">
+        <h3 className="painel-titulo">Estação menos ERA5, máxima diária média de cada ano</h3>
+        <ViesAnual vies={r.vies_anual} periodos={r.vies_por_periodo} anoMudanca={anoMudanca} suspeitos={suspeitos} />
+        <p className="legenda mono">
+          barras para cima: a estação mediu mais quente que o ERA5 · linhas: média de cada período
+          {suspeitos.length > 0 && ` · em destaque, anos fora do padrão (${suspeitos.join(', ')}), provável problema de sensor`}
+        </p>
+      </div>
+
+      <TabelaValidacao r={r} preenchidos={so5} />
+    </section>
+  )
+}
+
+function TabelaValidacao({ r, preenchidos }: { r: Reanalise; preenchidos: number[] }) {
+  return (
+    <details className="tabela">
+      <summary className="mono">como o ERA5 se compara à estação</summary>
+      <p className="nota-tabela">
+        Dias válidos da A312 contra o mesmo dia no ERA5 (grade de 0,25°) e no ERA5-Land (0,1°). Viés: estação menos
+        reanálise. A correlação das anomalias mensais diz se a reanálise acerta quando um mês foi mais quente ou mais
+        frio que o normal, o que importa para preencher lacunas. O ERA5 foi o escolhido por errar menos nas máximas. Na
+        série preenchida, {preenchidos.length > 0 ? `${preenchidos.join(', ')} ${preenchidos.length > 1 ? 'têm' : 'tem'} mais da metade dos meses vindos da reanálise` : 'a maior parte dos meses vem da estação'}.
+      </p>
+      <div className="tabela-rolagem">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">variável</th>
+              <th scope="col">modelo</th>
+              <th scope="col">dias</th>
+              <th scope="col">viés</th>
+              <th scope="col">erro médio (REQM)</th>
+              <th scope="col">r diário</th>
+              <th scope="col">r anomalia mensal</th>
+            </tr>
+          </thead>
+          <tbody>
+            {r.validacao.map((v) => (
+              <tr key={`${v.variavel}-${v.modelo}`}>
+                <th scope="row">{v.descricao}</th>
+                <td>{v.modelo === 'era5' ? 'ERA5' : 'ERA5-Land'}</td>
+                <td>{v.dias.toLocaleString('pt-BR')}</td>
+                <td>{comSinal(v.vies, 2)}</td>
+                <td>{num(v.reqm, 2)}</td>
+                <td>{num(v.correlacao_diaria, 2)}</td>
+                <td>{num(v.correlacao_anomalia_mensal, 2)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
   )
 }
 

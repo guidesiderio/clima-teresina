@@ -200,10 +200,10 @@ def test_contagem_escalada_pela_cobertura(con_dias):
     ],
 )
 def test_arredondar_ignora_o_ruido_do_ultimo_bit(valor, esperado):
-    assert metricas._arredondar(valor) == esperado
+    assert metricas.arredondar(valor) == esperado
 
 
 def test_arredondar_preserva_o_que_nao_e_numero_finito():
-    assert metricas._arredondar(None) is None
-    assert metricas._arredondar(7) == 7
-    assert math.isnan(metricas._arredondar(float("nan")))
+    assert metricas.arredondar(None) is None
+    assert metricas.arredondar(7) == 7
+    assert math.isnan(metricas.arredondar(float("nan")))

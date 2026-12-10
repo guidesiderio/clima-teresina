@@ -304,7 +304,7 @@ def tabela(con: duckdb.DuckDBPyConnection, sql: str) -> list[dict]:
     return [dict(zip(nomes, linha, strict=True)) for linha in cursor.fetchall()]
 
 
-def _arredondar(valor):
+def arredondar(valor):
     """Duas casas, igual em qualquer máquina.
 
     Médias de dados com uma casa decimal caem muitas vezes exatamente em x,xx5, e a soma paralela
@@ -317,8 +317,8 @@ def _arredondar(valor):
     return valor
 
 
-def _limpar(linhas: list[dict]) -> list[dict]:
-    return [{k: _arredondar(v) for k, v in linha.items()} for linha in linhas]
+def limpar(linhas: list[dict]) -> list[dict]:
+    return [{k: arredondar(v) for k, v in linha.items()} for linha in linhas]
 
 
 def exportar(con: duckdb.DuckDBPyConnection, gerado_em: str) -> dict:
@@ -333,8 +333,8 @@ def exportar(con: duckdb.DuckDBPyConnection, gerado_em: str) -> dict:
             "meses_brobro": list(MESES_BROBRO),
             "meses_secos": list(MESES_SECOS),
         },
-        "anual": _limpar(tabela(con, "select * from anual order by ano")),
-        "mensal": _limpar(
+        "anual": limpar(tabela(con, "select * from anual order by ano")),
+        "mensal": limpar(
             tabela(
                 con,
                 "select ano, mes, mes_valido, dias_validos::int as dias_validos, temp_max_media, "
@@ -342,10 +342,10 @@ def exportar(con: duckdb.DuckDBPyConnection, gerado_em: str) -> dict:
                 "noites_quentes, umidade_min_media, umidade_min_absoluta from mensal order by ano, mes",
             )
         ),
-        "mes_mais_quente": _limpar(tabela(con, "select * from mes_mais_quente order by ano")),
-        "climatologia_mensal": _limpar(tabela(con, "select * from climatologia_mensal order by mes")),
+        "mes_mais_quente": limpar(tabela(con, "select * from mes_mais_quente order by ano")),
+        "climatologia_mensal": limpar(tabela(con, "select * from climatologia_mensal order by mes")),
         "tendencias": {
-            nome: ({k: _arredondar(v) for k, v in t.como_dict().items()} if t else None)
+            nome: ({k: arredondar(v) for k, v in t.como_dict().items()} if t else None)
             for nome, t in tend.items()
         },
         "descricoes": SERIES_ANUAIS,

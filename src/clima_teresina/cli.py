@@ -12,6 +12,8 @@ PASTA_CSV = PASTA_DADOS / "raw" / "inmet"
 PASTA_HORARIO = PASTA_DADOS / "processed" / "horario"
 # Agregados pequenos (~100 KB) versionados com o painel, que os lê como arquivo estático.
 SAIDA_METRICAS = Path("painel") / "public" / "dados" / "metricas.json"
+ARQUIVO_ERA5 = PASTA_DADOS / "processed" / "era5" / "diario.parquet"
+SAIDA_REANALISE = Path("painel") / "public" / "dados" / "reanalise.json"
 
 
 def _intervalo_anos(texto: str) -> list[int]:
@@ -127,6 +129,50 @@ def cmd_exportar_neon(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_reanalise(args: argparse.Namespace) -> int:
+    import json
+    from datetime import date
+
+    from clima_teresina import metricas, reanalise
+    from clima_teresina.qualidade import conectar
+
+    if not args.sem_baixar:
+        try:
+            diario = reanalise.baixar()
+        except reanalise.ErroReanalise as erro:
+            print(f"Erro ao baixar o ERA5: {erro}", file=sys.stderr)
+            return 1
+        reanalise.salvar(diario, args.arquivo_era5)
+        print(f"{diario.num_rows} dias × modelo gravados em {args.arquivo_era5}")
+    elif not args.arquivo_era5.exists():
+        print(f"{args.arquivo_era5} não existe; rode sem --sem-baixar", file=sys.stderr)
+        return 1
+
+    con = conectar(args.pasta_horario)
+    metricas.criar_views(con)
+    reanalise.criar_views(con, args.arquivo_era5)
+    dados = reanalise.exportar(con, date.today().isoformat())
+    args.saida.parent.mkdir(parents=True, exist_ok=True)
+    args.saida.write_text(json.dumps(dados, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+    print(f"Agregados gravados em {args.saida} (ERA5 até {dados['ultimo_dia']})\n")
+    print("A312 − reanálise, dias válidos:")
+    for v in dados["validacao"]:
+        print(
+            f"  {v['modelo']:9s} {v['variavel']:12s} viés {v['vies']:+6.2f}  REQM {v['reqm']:5.2f}  "
+            f"r diário {v['correlacao_diaria']:.2f}  r anomalia mensal {v['correlacao_anomalia_mensal']:.2f}"
+        )
+    print("\nTendência por década (IC 95%):")
+    for nome, t in dados["tendencias"].items():
+        if t is None:
+            continue
+        marca = "*" if t["significativa"] else " "
+        print(
+            f" {marca} {nome:34s} {t['inclinacao_por_decada']:+6.2f} "
+            f"[{t['ic95_inferior']:+6.2f}, {t['ic95_superior']:+6.2f}]  n={t['n']}"
+        )
+    return 0
+
+
 def cmd_tudo(args: argparse.Namespace) -> int:
     codigo = cmd_baixar(args)
     cmd_processar(args)
@@ -166,6 +212,16 @@ def construir_parser() -> argparse.ArgumentParser:
         "exportar-neon", help="grava as tabelas diária, mensal e anual no Neon (schema clima_teresina)"
     )
     exportar.set_defaults(func=cmd_exportar_neon)
+
+    reanalise = sub.add_parser(
+        "reanalise", help="baixa o ERA5 do Open-Meteo e compara com a A312 (preenche as lacunas)"
+    )
+    reanalise.add_argument("--arquivo-era5", type=Path, default=ARQUIVO_ERA5)
+    reanalise.add_argument("--saida", type=Path, default=SAIDA_REANALISE)
+    reanalise.add_argument(
+        "--sem-baixar", action="store_true", help="reaproveita o Parquet do ERA5 já baixado"
+    )
+    reanalise.set_defaults(func=cmd_reanalise)
 
     tudo = sub.add_parser("tudo", help="baixar, processar, qualidade e metricas em sequência")
     tudo.add_argument("--anos", type=_intervalo_anos, help="anos a baixar (padrão: todos)")

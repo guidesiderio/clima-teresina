@@ -1,0 +1,79 @@
+{
+ "latitude": -5.0,
+ "longitude": -42.75,
+ "generationtime_ms": 4218.061089515686,
+ "utc_offset_seconds": -10800,
+ "timezone": "America/Fortaleza",
+ "timezone_abbreviation": "GMT-3",
+ "elevation": 73.0,
+ "daily_units": {
+  "time": "iso8601",
+  "temperature_2m_max_era5": "°C",
+  "temperature_2m_min_era5": "°C",
+  "temperature_2m_mean_era5": "°C",
+  "relative_humidity_2m_min_era5": "%",
+  "precipitation_sum_era5": "mm",
+  "temperature_2m_max_era5_land": "°C",
+  "temperature_2m_min_era5_land": "°C",
+  "temperature_2m_mean_era5_land": "°C",
+  "relative_humidity_2m_min_era5_land": "%",
+  "precipitation_sum_era5_land": "mm"
+ },
+ "daily": {
+  "time": [
+   "2024-10-01",
+   "2024-10-02",
+   "2024-10-03"
+  ],
+  "temperature_2m_max_era5": [
+   37.5,
+   37.3,
+   38.4
+  ],
+  "temperature_2m_min_era5": [
+   24.4,
+   23.8,
+   23.9
+  ],
+  "temperature_2m_mean_era5": [
+   30.4,
+   30.3,
+   31.0
+  ],
+  "relative_humidity_2m_min_era5": [
+   29,
+   29,
+   29
+  ],
+  "precipitation_sum_era5": [
+   0.0,
+   0.1,
+   0.0
+  ],
+  "temperature_2m_max_era5_land": [
+   38.1,
+   37.3,
+   38.3
+  ],
+  "temperature_2m_min_era5_land": [
+   25.3,
+   24.1,
+   24.7
+  ],
+  "temperature_2m_mean_era5_land": [
+   31.6,
+   30.8,
+   31.6
+  ],
+  "relative_humidity_2m_min_era5_land": [
+   24,
+   25,
+   24
+  ],
+  "precipitation_sum_era5_land": [
+   null,
+   null,
+   null
+  ]
+ }
+}
