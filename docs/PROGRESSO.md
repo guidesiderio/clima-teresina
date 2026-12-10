@@ -2,6 +2,13 @@
 
 Entradas mais recentes no topo.
 
+## 2026-12-10 20:40 — fechamento da fábrica
+
+A fábrica de projetos foi encerrada a pedido do Guilherme. O supervisor tinha parado às 17:50 com sessões cortadas pelo limite de uso; o trabalho que ficou sem commit foi conferido (testes e lint passando) e commitado na sessão de fechamento. Não há mais sessões automáticas.
+
+- Commitado o refinamento da comparação com o ERA5: viés A312 − ERA5 calculado antes e depois de 2020 (mudança de patamar), anos suspeitos fora da média e `reanalise.json` regerado. Item do plano marcado como feito.
+- Atenção: o `STATUS` ficou como "aguardando a primeira sessão" até agora porque nenhuma sessão terminou sem bater no limite; o trabalho está no histórico do git.
+
 ## 2026-12-10 07:00 — sessão 2: fechamento do núcleo e extras
 
 **Retomada.** A sessão anterior (2026-12-09 a 2026-12-10 02:30) fez os itens 1 a 7 do núcleo e o
