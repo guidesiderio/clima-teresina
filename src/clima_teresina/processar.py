@@ -19,7 +19,7 @@ import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
 from clima_teresina.inmet import CODIGO_ESTACAO
-from clima_teresina.parser import ESQUEMA, ler_csv_inmet
+from clima_teresina.parser import ESQUEMA, ErroFormato, ler_csv_inmet
 
 log = logging.getLogger(__name__)
 
@@ -36,7 +36,10 @@ def ler_pasta(pasta_csv: Path, estacao: str = CODIGO_ESTACAO) -> tuple[pa.Table,
     tabelas = []
     lidas = duplicadas = 0
     for caminho in sorted(pasta_csv.glob("*.csv")):
-        arquivo = ler_csv_inmet(caminho.read_bytes(), estacao=estacao)
+        try:
+            arquivo = ler_csv_inmet(caminho.read_bytes(), estacao=estacao)
+        except ErroFormato as erro:
+            raise ErroFormato(f"{caminho}: {erro}") from erro
         lidas += arquivo.linhas_lidas
         duplicadas += arquivo.linhas_duplicadas
         tabelas.append(arquivo.tabela)
@@ -79,7 +82,13 @@ def gravar_particoes(tabela: pa.Table, pasta_saida: Path) -> list[int]:
         shutil.rmtree(antiga)
     if pasta_saida.exists():
         os.replace(pasta_saida, antiga)
-    os.replace(temporaria, pasta_saida)
+    try:
+        os.replace(temporaria, pasta_saida)
+    except OSError:
+        # devolve a versão anterior para não ficar sem dados (comum no Windows com arquivo aberto)
+        if antiga.exists() and not pasta_saida.exists():
+            os.replace(antiga, pasta_saida)
+        raise
     if antiga.exists():
         shutil.rmtree(antiga)
     return anos

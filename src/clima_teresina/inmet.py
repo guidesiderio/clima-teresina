@@ -14,6 +14,8 @@ from __future__ import annotations
 import json
 import logging
 import os
+import tempfile
+import time
 import zipfile
 import zlib
 from collections.abc import Callable, Iterable
@@ -34,11 +36,12 @@ PRIMEIRO_ANO = 2004  # a A312 foi fundada em 2004-11-24
 @dataclass
 class ResultadoDownload:
     ano: int
-    situacao: str  # "baixado", "atualizado", "inalterado" ou "ausente"
+    situacao: str  # "baixado", "atualizado", "inalterado", "ausente" ou "erro"
     arquivo: str | None = None
     membro: str | None = None
     crc32: int | None = None
     tamanho: int | None = None
+    erro: str | None = None
 
 
 def localizar_membro(zip_: zipfile.ZipFile, codigo: str = CODIGO_ESTACAO) -> zipfile.ZipInfo | None:
@@ -64,10 +67,29 @@ def crc32_arquivo(caminho: Path) -> int:
     return crc
 
 
-def _gravar_atomico(caminho: Path, dados: bytes) -> None:
-    temporario = caminho.with_suffix(caminho.suffix + ".tmp")
-    temporario.write_bytes(dados)
-    os.replace(temporario, caminho)
+def gravar_atomico(caminho: Path, dados: bytes, tentativas: int = 5) -> None:
+    """Grava num temporário da mesma pasta e troca de uma vez.
+
+    No Windows o `os.replace` falha com `PermissionError` se outro processo estiver com o
+    destino aberto (antivírus, indexador); por isso há algumas tentativas antes de desistir.
+    """
+    descritor, nome = tempfile.mkstemp(dir=caminho.parent, prefix=f".{caminho.name}.", suffix=".tmp")
+    temporario = Path(nome)
+    try:
+        with os.fdopen(descritor, "wb") as f:
+            f.write(dados)
+            f.flush()
+            os.fsync(f.fileno())
+        for tentativa in range(tentativas):
+            try:
+                os.replace(temporario, caminho)
+                return
+            except PermissionError:
+                if tentativa == tentativas - 1:
+                    raise
+                time.sleep(0.2 * (tentativa + 1))
+    finally:
+        temporario.unlink(missing_ok=True)
 
 
 def baixar_ano(
@@ -107,7 +129,7 @@ def baixar_ano(
             situacao = "inalterado"
         else:
             dados = zip_.read(info)  # o zipfile confere o CRC na leitura
-            _gravar_atomico(destino, dados)
+            gravar_atomico(destino, dados)
             situacao = "atualizado" if existe else "baixado"
 
     resultado = ResultadoDownload(ano, situacao, destino.name, info.filename, info.CRC, info.file_size)
@@ -125,22 +147,49 @@ def baixar_todos(
     anos: Iterable[int] | None = None,
     abrir: Callable[[str], BinaryIO] | None = None,
 ) -> list[ResultadoDownload]:
-    """Baixa os anos pedidos e grava `manifesto.json` com a origem de cada arquivo."""
-    resultados = [baixar_ano(ano, pasta, abrir) for ano in (anos or anos_disponiveis())]
-    manifesto_caminho = pasta / "manifesto.json"
+    """Baixa os anos pedidos e grava `manifesto.json` com a origem de cada arquivo.
+
+    A falha de um ano não interrompe os outros: o ano fica com situação "erro" e o manifesto
+    é gravado mesmo assim.
+    """
+    pasta.mkdir(parents=True, exist_ok=True)
+    resultados: list[ResultadoDownload] = []
+    try:
+        for ano in anos_disponiveis() if anos is None else anos:
+            try:
+                resultados.append(baixar_ano(ano, pasta, abrir))
+            except Exception as erro:  # segue para o próximo ano
+                log.error("%d: falhou (%s)", ano, erro)
+                resultados.append(ResultadoDownload(ano, "erro", erro=f"{type(erro).__name__}: {erro}"))
+    finally:
+        _atualizar_manifesto(pasta, resultados)
+    return resultados
+
+
+def _atualizar_manifesto(pasta: Path, resultados: list[ResultadoDownload]) -> None:
+    caminho = pasta / "manifesto.json"
     manifesto: dict[str, dict] = {}
-    if manifesto_caminho.exists():
-        manifesto = json.loads(manifesto_caminho.read_text(encoding="utf-8"))
+    if caminho.exists():
+        try:
+            manifesto = json.loads(caminho.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            log.warning("manifesto.json corrompido; será recriado")
     agora = datetime.now(UTC).isoformat(timespec="seconds")
     for r in resultados:
-        if r.situacao == "ausente":
+        if r.situacao in ("ausente", "erro"):
             continue
-        entrada = asdict(r) | {"url": URL_ANO.format(ano=r.ano)}
         anterior = manifesto.get(str(r.ano), {})
+        entrada = {k: v for k, v in asdict(r).items() if k != "erro"}
+        entrada["url"] = URL_ANO.format(ano=r.ano)
         entrada["conferido_em"] = agora
-        entrada["baixado_em"] = anterior.get("baixado_em") if r.situacao == "inalterado" else agora
+        if r.situacao == "inalterado":
+            entrada["baixado_em"] = anterior.get("baixado_em") or _data_arquivo(pasta / f"{r.ano}.csv")
+        else:
+            entrada["baixado_em"] = agora
         manifesto[str(r.ano)] = entrada
-    manifesto_caminho.write_text(
-        json.dumps(dict(sorted(manifesto.items())), ensure_ascii=False, indent=2), encoding="utf-8"
-    )
-    return resultados
+    texto = json.dumps(dict(sorted(manifesto.items())), ensure_ascii=False, indent=2)
+    gravar_atomico(caminho, texto.encode("utf-8"))
+
+
+def _data_arquivo(caminho: Path) -> str:
+    return datetime.fromtimestamp(caminho.stat().st_mtime, UTC).isoformat(timespec="seconds")

@@ -57,8 +57,8 @@ COLUNAS_MEDIDAS = [nome for nome, _ in REGRAS_COLUNAS]
 ESQUEMA = pa.schema(
     [
         pa.field("estacao", pa.string(), nullable=False),
-        pa.field("data_hora_utc", pa.timestamp("s", tz="UTC"), nullable=False),
-        pa.field("data_hora_local", pa.timestamp("s"), nullable=False),
+        pa.field("data_hora_utc", pa.timestamp("ms", tz="UTC"), nullable=False),
+        pa.field("data_hora_local", pa.timestamp("ms"), nullable=False),
         pa.field("data_local", pa.date32(), nullable=False),
         *[pa.field(nome, pa.float64()) for nome in COLUNAS_MEDIDAS],
     ]
@@ -89,14 +89,16 @@ def mapear_coluna(cabecalho: str) -> str | None:
     return None
 
 
+_NUMERO = re.compile(r"-?\d*[.,]?\d+")
+
+
 def converter_numero(texto: str) -> float | None:
     valor = texto.strip()
     if valor in VALORES_FALTANTES:
         return None
-    try:
-        numero = float(valor.replace(",", "."))
-    except ValueError:
+    if not _NUMERO.fullmatch(valor):
         return None
+    numero = float(valor.replace(",", "."))
     if numero <= -9999:
         return None
     return numero
@@ -192,6 +194,8 @@ def ler_csv_inmet(conteudo: bytes | str, estacao: str | None = None) -> ArquivoI
         if not campos or not any(c.strip() for c in campos):
             continue
         lidas += 1
+        if len(campos) <= max(i_data, i_hora):
+            raise ErroFormato(f"Linha de dados {lidas} sem data ou hora: {';'.join(campos)!r}")
         momento = datetime.combine(converter_data(campos[i_data]), datetime.min.time(), tzinfo=UTC)
         momento += timedelta(hours=converter_hora(campos[i_hora]))
         if momento in vistos:

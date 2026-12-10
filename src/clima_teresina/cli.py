@@ -13,10 +13,17 @@ PASTA_HORARIO = PASTA_DADOS / "processed" / "horario"
 
 
 def _intervalo_anos(texto: str) -> list[int]:
-    if "-" in texto:
-        inicio, fim = texto.split("-", 1)
-        return list(range(int(inicio), int(fim) + 1))
-    return [int(a) for a in texto.split(",")]
+    try:
+        if "-" in texto:
+            inicio, fim = (int(p) for p in texto.split("-", 1))
+            anos = list(range(inicio, fim + 1))
+        else:
+            anos = [int(a) for a in texto.split(",")]
+    except ValueError as erro:
+        raise argparse.ArgumentTypeError(f"anos inválidos: {texto!r}") from erro
+    if not anos:
+        raise argparse.ArgumentTypeError(f"intervalo vazio ou invertido: {texto!r}")
+    return anos
 
 
 def cmd_baixar(args: argparse.Namespace) -> int:
@@ -24,8 +31,8 @@ def cmd_baixar(args: argparse.Namespace) -> int:
 
     resultados = baixar_todos(args.pasta_csv, args.anos)
     for r in resultados:
-        print(f"{r.ano}: {r.situacao}")
-    return 0
+        print(f"{r.ano}: {r.situacao}" + (f" ({r.erro})" if r.erro else ""))
+    return 1 if any(r.situacao == "erro" for r in resultados) else 0
 
 
 def cmd_processar(args: argparse.Namespace) -> int:
@@ -36,6 +43,18 @@ def cmd_processar(args: argparse.Namespace) -> int:
         f"{resumo.arquivos} arquivos, {resumo.linhas} horas, {resumo.duplicadas} duplicadas; "
         f"anos {resumo.anos[0]} a {resumo.anos[-1]} em {args.pasta_horario}"
     )
+    return 0
+
+
+def cmd_qualidade(args: argparse.Namespace) -> int:
+    from datetime import date
+
+    from clima_teresina.qualidade import conectar, gerar_relatorio
+
+    con = conectar(args.pasta_horario)
+    texto = gerar_relatorio(con, date.today().isoformat())
+    args.saida.write_text(texto, encoding="utf-8")
+    print(f"Relatório gravado em {args.saida}")
     return 0
 
 
@@ -52,6 +71,10 @@ def construir_parser() -> argparse.ArgumentParser:
 
     processar = sub.add_parser("processar", help="converte os CSVs em Parquet particionado por ano")
     processar.set_defaults(func=cmd_processar)
+
+    qualidade = sub.add_parser("qualidade", help="gera o relatório de qualidade e cobertura")
+    qualidade.add_argument("--saida", type=Path, default=Path("docs") / "qualidade.md")
+    qualidade.set_defaults(func=cmd_qualidade)
     return parser
 
 

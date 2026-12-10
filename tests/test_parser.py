@@ -154,3 +154,26 @@ def test_cabecalho_ausente():
 def test_sem_temperatura():
     with pytest.raises(ErroFormato):
         ler_csv_inmet("Data;Hora UTC;UMIDADE RELATIVA DO AR, HORARIA (%);\n2023/01/01;0000 UTC;80;\n")
+
+
+def test_linha_curta_vira_erro_de_formato():
+    with pytest.raises(ErroFormato, match="sem data ou hora"):
+        ler_csv_inmet("Data;Hora UTC;TEMPERATURA DO AR - BULBO SECO, HORARIA (°C);\n2023/01/01\n")
+
+
+def test_crlf_bom_e_coluna_desconhecida():
+    texto = (
+        "\ufeffCODIGO (WMO):;A312\r\n"
+        "Data;Hora UTC;TEMPERATURA DO AR - BULBO SECO, HORARIA (°C);COLUNA NOVA (x);\r\n"
+        "2023/01/01;0000 UTC;24,0;7;\r\n"
+    )
+    arquivo = ler_csv_inmet(texto.encode("utf-8"))
+    assert arquivo.colunas_ignoradas == ["COLUNA NOVA (x)"]
+    assert arquivo.tabela.column("temperatura_c").to_pylist() == [24.0]
+
+
+def test_arquivo_so_com_metadados():
+    arquivo = ler_csv_inmet(
+        "CODIGO (WMO):;A312\nData;Hora UTC;TEMPERATURA DO AR - BULBO SECO, HORARIA (°C);\n"
+    )
+    assert arquivo.tabela.num_rows == 0

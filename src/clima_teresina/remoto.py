@@ -24,6 +24,21 @@ class ErroRemoto(RuntimeError):
     """Falha ao ler um arquivo remoto depois de esgotar as tentativas."""
 
 
+class ErroTransitorio(ErroRemoto):
+    """Falha que vale tentar de novo (5xx, 429, corpo incompleto)."""
+
+
+STATUS_TRANSITORIOS = {408, 425, 429, 500, 502, 503, 504}
+
+
+def _checar_status(resposta: requests.Response, url: str) -> None:
+    if resposta.status_code in STATUS_TRANSITORIOS:
+        raise ErroTransitorio(f"HTTP {resposta.status_code} em {url}")
+    if resposta.status_code == 404:
+        raise FileNotFoundError(url)
+    resposta.raise_for_status()
+
+
 def nova_sessao() -> requests.Session:
     sessao = requests.Session()
     sessao.headers["User-Agent"] = USER_AGENT
@@ -61,12 +76,16 @@ class ArquivoHttp(io.RawIOBase):
         self.requisicoes = 0
         self.bytes_baixados = 0
 
-        resposta = self._com_tentativas(lambda: self.sessao.head(url, timeout=timeout, allow_redirects=True))
-        if resposta.status_code == 404:
-            raise FileNotFoundError(url)
-        resposta.raise_for_status()
+        def pedir_cabecalho() -> requests.Response:
+            resposta = self.sessao.head(url, timeout=timeout, allow_redirects=True)
+            _checar_status(resposta, url)
+            return resposta
+
+        resposta = self._com_tentativas(pedir_cabecalho)
         if resposta.headers.get("Accept-Ranges", "").lower() != "bytes":
             raise ErroRemoto(f"O servidor não aceita Range em {url}")
+        if "Content-Length" not in resposta.headers:
+            raise ErroRemoto(f"O servidor não informou o tamanho de {url}")
         self.tamanho = int(resposta.headers["Content-Length"])
         self.etag = resposta.headers.get("ETag")
         self.ultima_modificacao = resposta.headers.get("Last-Modified")
@@ -129,31 +148,43 @@ class ArquivoHttp(io.RawIOBase):
     def _baixar_intervalo(self, inicio: int, fim: int) -> bytes:
         esperado = fim - inicio + 1
 
-        def pedir() -> requests.Response:
-            resposta = self.sessao.get(
-                self.url,
-                headers={"Range": f"bytes={inicio}-{fim}"},
-                timeout=self.timeout,
-            )
-            if resposta.status_code != 206:
-                raise ErroRemoto(f"Esperava 206 e recebi {resposta.status_code} em {self.url}")
-            if len(resposta.content) != esperado:
-                raise requests.ConnectionError(
-                    f"Intervalo incompleto: {len(resposta.content)} de {esperado} bytes"
-                )
-            return resposta
+        def pedir() -> bytes:
+            cabecalhos = {"Range": f"bytes={inicio}-{fim}"}
+            if self.etag:
+                # Se o arquivo mudou desde o HEAD o servidor devolve 200 e não misturamos versões.
+                cabecalhos["If-Range"] = self.etag
+            with self.sessao.get(self.url, headers=cabecalhos, timeout=self.timeout, stream=True) as resposta:
+                _checar_status(resposta, self.url)
+                if resposta.status_code != 206:
+                    raise ErroRemoto(
+                        f"Esperava 206 e recebi {resposta.status_code} em {self.url} "
+                        "(o arquivo pode ter mudado durante a leitura)"
+                    )
+                intervalo = resposta.headers.get("Content-Range")
+                if intervalo and intervalo != f"bytes {inicio}-{fim}/{self.tamanho}":
+                    raise ErroRemoto(f"Content-Range inesperado em {self.url}: {intervalo}")
+                conteudo = resposta.content
+            if len(conteudo) != esperado:
+                raise ErroTransitorio(f"Intervalo incompleto: {len(conteudo)} de {esperado} bytes")
+            return conteudo
 
-        resposta = self._com_tentativas(pedir)
+        conteudo = self._com_tentativas(pedir)
         self.requisicoes += 1
         self.bytes_baixados += esperado
-        return resposta.content
+        return conteudo
 
     def _com_tentativas(self, funcao):
         espera = self.espera_inicial
         for tentativa in range(1, self.tentativas + 1):
             try:
                 return funcao()
-            except (requests.ConnectionError, requests.Timeout) as erro:
+            except (
+                ErroTransitorio,
+                requests.ConnectionError,
+                requests.Timeout,
+                requests.exceptions.ChunkedEncodingError,
+                requests.exceptions.ContentDecodingError,
+            ) as erro:
                 if tentativa == self.tentativas:
                     raise ErroRemoto(f"Falha após {tentativa} tentativas em {self.url}: {erro}") from erro
                 log.warning("Tentativa %d falhou (%s); nova tentativa em %.0fs", tentativa, erro, espera)

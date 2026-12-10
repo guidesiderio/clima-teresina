@@ -76,3 +76,40 @@ def test_baixar_todos_grava_manifesto(tmp_path):
     assert manifesto["2023"]["situacao"] == "inalterado"
     assert manifesto["2023"]["baixado_em"] == primeiro_download
     assert "2022" in manifesto  # anos não pedidos continuam no manifesto
+
+
+def test_falha_em_um_ano_nao_derruba_os_outros(tmp_path):
+    class ServidorInstavel(ServidorFalso):
+        def __call__(self, url):
+            if url.endswith("2022.zip"):
+                raise ConnectionError("portal fora do ar")
+            return super().__call__(url)
+
+    servidor = ServidorInstavel({2023: _zip({"INMET_NE_PI_A312_TERESINA_2023.CSV": b"b"})})
+    resultados = baixar_todos(tmp_path, [2022, 2023], servidor)
+    assert [r.situacao for r in resultados] == ["erro", "baixado"]
+    assert "portal fora do ar" in resultados[0].erro
+    manifesto = json.loads((tmp_path / "manifesto.json").read_text(encoding="utf-8"))
+    assert set(manifesto) == {"2023"}
+
+
+def test_manifesto_corrompido_e_recriado(tmp_path):
+    (tmp_path / "manifesto.json").write_text("{quebrado", encoding="utf-8")
+    servidor = ServidorFalso({2023: _zip({"INMET_NE_PI_A312_TERESINA_2023.CSV": b"b"})})
+    baixar_todos(tmp_path, [2023], servidor)
+    assert "2023" in json.loads((tmp_path / "manifesto.json").read_text(encoding="utf-8"))
+
+
+def test_arquivo_local_sem_manifesto_ganha_data(tmp_path):
+    servidor = ServidorFalso({2023: _zip({"INMET_NE_PI_A312_TERESINA_2023.CSV": b"b"})})
+    baixar_ano(2023, tmp_path, servidor)  # sem passar por baixar_todos: não há manifesto
+    baixar_todos(tmp_path, [2023], servidor)
+    manifesto = json.loads((tmp_path / "manifesto.json").read_text(encoding="utf-8"))
+    assert manifesto["2023"]["situacao"] == "inalterado"
+    assert manifesto["2023"]["baixado_em"]
+
+
+def test_lista_vazia_de_anos_nao_baixa_nada(tmp_path):
+    servidor = ServidorFalso({2023: _zip({"INMET_NE_PI_A312_TERESINA_2023.CSV": b"b"})})
+    assert baixar_todos(tmp_path, [], servidor) == []
+    assert servidor.aberturas == 0

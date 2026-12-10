@@ -28,5 +28,5 @@ def test_processar_particiona_por_ano_local(tmp_path, fixtures):
     caminho = f"{saida.as_posix()}/*/*.parquet"
     linhas = con.execute(
         f"select count(*), min(data_local) from read_parquet('{caminho}', hive_partitioning=true)"
-    ).fetchone()
+    ).fetchall()[0]
     assert linhas == (60, date(2005, 5, 13))
