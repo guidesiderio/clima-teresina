@@ -203,7 +203,9 @@ def test_arredondar_ignora_o_ruido_do_ultimo_bit(valor, esperado):
     assert metricas.arredondar(valor) == esperado
 
 
-def test_arredondar_preserva_o_que_nao_e_numero_finito():
+def test_arredondar_preserva_o_que_nao_e_float_e_anula_nao_finitos():
     assert metricas.arredondar(None) is None
     assert metricas.arredondar(7) == 7
-    assert math.isnan(metricas.arredondar(float("nan")))
+    # NaN e infinito não são JSON válido
+    assert metricas.arredondar(float("nan")) is None
+    assert metricas.arredondar(float("inf")) is None

@@ -8,6 +8,11 @@
  },
  "ultimo_dia": "2026-12-03",
  "mudanca_coordenadas": "2019-01-01",
+ "quebra_vies": "2020-01-01",
+ "anos_suspeitos": [
+  2008,
+  2018
+ ],
  "validacao": [
   {
    "variavel": "temp_max",
@@ -100,160 +105,160 @@
  ],
  "vies_mensal": [
   {
-   "periodo": "antes de 2019",
+   "periodo": "antes de 2020",
    "mes": 1,
-   "dias": 289,
-   "vies_temp_max": 0.21,
-   "vies_temp_min": -0.53,
-   "vies_temp_media": -0.52,
-   "vies_umidade_min": -7.49
-  },
-  {
-   "periodo": "antes de 2019",
-   "mes": 2,
-   "dias": 275,
+   "dias": 267,
    "vies_temp_max": 0.15,
-   "vies_temp_min": -0.27,
-   "vies_temp_media": -0.44,
-   "vies_umidade_min": -6.7
+   "vies_temp_min": -0.49,
+   "vies_temp_media": -0.5,
+   "vies_umidade_min": -6.84
   },
   {
-   "periodo": "antes de 2019",
-   "mes": 3,
-   "dias": 319,
-   "vies_temp_max": 0.28,
-   "vies_temp_min": -0.26,
-   "vies_temp_media": -0.48,
-   "vies_umidade_min": -7.88
-  },
-  {
-   "periodo": "antes de 2019",
-   "mes": 4,
-   "dias": 326,
-   "vies_temp_max": 0.52,
-   "vies_temp_min": -0.17,
-   "vies_temp_media": -0.4,
-   "vies_umidade_min": -8.08
-  },
-  {
-   "periodo": "antes de 2019",
-   "mes": 5,
-   "dias": 368,
-   "vies_temp_max": 0.13,
-   "vies_temp_min": -0.22,
-   "vies_temp_media": -0.58,
-   "vies_umidade_min": -4.51
-  },
-  {
-   "periodo": "antes de 2019",
-   "mes": 6,
-   "dias": 388,
-   "vies_temp_max": -0.57,
-   "vies_temp_min": -1.16,
-   "vies_temp_media": -1.23,
-   "vies_umidade_min": 0.33
-  },
-  {
-   "periodo": "antes de 2019",
-   "mes": 7,
-   "dias": 376,
-   "vies_temp_max": -0.32,
-   "vies_temp_min": -2.05,
-   "vies_temp_media": -1.49,
-   "vies_umidade_min": -1.22
-  },
-  {
-   "periodo": "antes de 2019",
-   "mes": 8,
-   "dias": 334,
-   "vies_temp_max": -0.04,
-   "vies_temp_min": -2.36,
-   "vies_temp_media": -1.54,
-   "vies_umidade_min": -5.33
-  },
-  {
-   "periodo": "antes de 2019",
-   "mes": 9,
-   "dias": 347,
-   "vies_temp_max": -0.06,
-   "vies_temp_min": -2.0,
-   "vies_temp_media": -1.38,
-   "vies_umidade_min": -4.48
-  },
-  {
-   "periodo": "antes de 2019",
-   "mes": 10,
-   "dias": 332,
-   "vies_temp_max": -0.14,
-   "vies_temp_min": -1.63,
-   "vies_temp_media": -1.22,
-   "vies_umidade_min": -4.94
-  },
-  {
-   "periodo": "antes de 2019",
-   "mes": 11,
-   "dias": 293,
-   "vies_temp_max": -0.06,
-   "vies_temp_min": -1.35,
-   "vies_temp_media": -0.99,
-   "vies_umidade_min": -5.46
-  },
-  {
-   "periodo": "antes de 2019",
-   "mes": 12,
-   "dias": 336,
-   "vies_temp_max": 0.1,
-   "vies_temp_min": -0.91,
-   "vies_temp_media": -0.68,
-   "vies_umidade_min": -6.65
-  },
-  {
-   "periodo": "desde 2019",
-   "mes": 1,
-   "dias": 134,
-   "vies_temp_max": 0.51,
-   "vies_temp_min": 0.01,
-   "vies_temp_media": -0.09,
-   "vies_umidade_min": -7.57
-  },
-  {
-   "periodo": "desde 2019",
+   "periodo": "antes de 2020",
    "mes": 2,
-   "dias": 149,
-   "vies_temp_max": 0.79,
-   "vies_temp_min": -0.22,
-   "vies_temp_media": -0.15,
-   "vies_umidade_min": -9.13
+   "dias": 247,
+   "vies_temp_max": 0.01,
+   "vies_temp_min": -0.28,
+   "vies_temp_media": -0.46,
+   "vies_umidade_min": -6.44
   },
   {
-   "periodo": "desde 2019",
+   "periodo": "antes de 2020",
    "mes": 3,
-   "dias": 206,
-   "vies_temp_max": 1.09,
-   "vies_temp_min": -0.36,
-   "vies_temp_media": -0.23,
-   "vies_umidade_min": -10.86
+   "dias": 288,
+   "vies_temp_max": 0.21,
+   "vies_temp_min": -0.39,
+   "vies_temp_media": -0.59,
+   "vies_umidade_min": -8.06
   },
   {
-   "periodo": "desde 2019",
+   "periodo": "antes de 2020",
    "mes": 4,
-   "dias": 180,
-   "vies_temp_max": 1.17,
-   "vies_temp_min": -0.31,
-   "vies_temp_media": -0.34,
-   "vies_umidade_min": -11.79
+   "dias": 296,
+   "vies_temp_max": 0.63,
+   "vies_temp_min": -0.39,
+   "vies_temp_media": -0.54,
+   "vies_umidade_min": -10.28
   },
   {
-   "periodo": "desde 2019",
+   "periodo": "antes de 2020",
    "mes": 5,
-   "dias": 175,
-   "vies_temp_max": 0.5,
-   "vies_temp_min": -0.46,
-   "vies_temp_media": -0.61,
-   "vies_umidade_min": -6.08
+   "dias": 326,
+   "vies_temp_max": 0.2,
+   "vies_temp_min": -0.6,
+   "vies_temp_media": -0.82,
+   "vies_umidade_min": -5.85
   },
   {
-   "periodo": "desde 2019",
+   "periodo": "antes de 2020",
+   "mes": 6,
+   "dias": 328,
+   "vies_temp_max": -0.39,
+   "vies_temp_min": -1.38,
+   "vies_temp_media": -1.31,
+   "vies_umidade_min": -0.78
+  },
+  {
+   "periodo": "antes de 2020",
+   "mes": 7,
+   "dias": 344,
+   "vies_temp_max": -0.11,
+   "vies_temp_min": -2.35,
+   "vies_temp_media": -1.6,
+   "vies_umidade_min": -2.45
+  },
+  {
+   "periodo": "antes de 2020",
+   "mes": 8,
+   "dias": 303,
+   "vies_temp_max": 0.45,
+   "vies_temp_min": -2.9,
+   "vies_temp_media": -1.61,
+   "vies_umidade_min": -7.09
+  },
+  {
+   "periodo": "antes de 2020",
+   "mes": 9,
+   "dias": 317,
+   "vies_temp_max": 0.64,
+   "vies_temp_min": -2.38,
+   "vies_temp_media": -1.28,
+   "vies_umidade_min": -6.85
+  },
+  {
+   "periodo": "antes de 2020",
+   "mes": 10,
+   "dias": 303,
+   "vies_temp_max": 0.43,
+   "vies_temp_min": -1.84,
+   "vies_temp_media": -1.09,
+   "vies_umidade_min": -6.73
+  },
+  {
+   "periodo": "antes de 2020",
+   "mes": 11,
+   "dias": 268,
+   "vies_temp_max": 0.19,
+   "vies_temp_min": -1.39,
+   "vies_temp_media": -0.9,
+   "vies_umidade_min": -6.16
+  },
+  {
+   "periodo": "antes de 2020",
+   "mes": 12,
+   "dias": 317,
+   "vies_temp_max": 0.33,
+   "vies_temp_min": -1.08,
+   "vies_temp_media": -0.71,
+   "vies_umidade_min": -7.48
+  },
+  {
+   "periodo": "desde 2020",
+   "mes": 1,
+   "dias": 103,
+   "vies_temp_max": 0.93,
+   "vies_temp_min": -0.4,
+   "vies_temp_media": -0.23,
+   "vies_umidade_min": -10.29
+  },
+  {
+   "periodo": "desde 2020",
+   "mes": 2,
+   "dias": 121,
+   "vies_temp_max": 1.09,
+   "vies_temp_min": -0.51,
+   "vies_temp_media": -0.27,
+   "vies_umidade_min": -11.17
+  },
+  {
+   "periodo": "desde 2020",
+   "mes": 3,
+   "dias": 175,
+   "vies_temp_max": 1.31,
+   "vies_temp_min": -0.46,
+   "vies_temp_media": -0.25,
+   "vies_umidade_min": -12.09
+  },
+  {
+   "periodo": "desde 2020",
+   "mes": 4,
+   "dias": 150,
+   "vies_temp_max": 1.22,
+   "vies_temp_min": -0.27,
+   "vies_temp_media": -0.3,
+   "vies_umidade_min": -11.35
+  },
+  {
+   "periodo": "desde 2020",
+   "mes": 5,
+   "dias": 155,
+   "vies_temp_max": 0.55,
+   "vies_temp_min": -0.4,
+   "vies_temp_media": -0.57,
+   "vies_umidade_min": -5.65
+  },
+  {
+   "periodo": "desde 2020",
    "mes": 6,
    "dias": 149,
    "vies_temp_max": 0.54,
@@ -262,63 +267,64 @@
    "vies_umidade_min": -5.01
   },
   {
-   "periodo": "desde 2019",
+   "periodo": "desde 2020",
    "mes": 7,
-   "dias": 167,
-   "vies_temp_max": 0.72,
-   "vies_temp_min": -1.49,
-   "vies_temp_media": -0.9,
-   "vies_umidade_min": -6.93
+   "dias": 137,
+   "vies_temp_max": 0.84,
+   "vies_temp_min": -1.17,
+   "vies_temp_media": -0.72,
+   "vies_umidade_min": -6.91
   },
   {
-   "periodo": "desde 2019",
+   "periodo": "desde 2020",
    "mes": 8,
-   "dias": 151,
-   "vies_temp_max": 0.98,
-   "vies_temp_min": -1.93,
-   "vies_temp_media": -0.92,
-   "vies_umidade_min": -7.42
+   "dias": 120,
+   "vies_temp_max": 1.15,
+   "vies_temp_min": -1.47,
+   "vies_temp_media": -0.67,
+   "vies_umidade_min": -7.1
   },
   {
-   "periodo": "desde 2019",
+   "periodo": "desde 2020",
    "mes": 9,
-   "dias": 150,
-   "vies_temp_max": 1.08,
-   "vies_temp_min": -1.12,
-   "vies_temp_media": -0.58,
-   "vies_umidade_min": -6.52
+   "dias": 120,
+   "vies_temp_max": 1.19,
+   "vies_temp_min": -0.77,
+   "vies_temp_media": -0.36,
+   "vies_umidade_min": -6.08
   },
   {
-   "periodo": "desde 2019",
+   "periodo": "desde 2020",
    "mes": 10,
-   "dias": 155,
-   "vies_temp_max": 0.97,
-   "vies_temp_min": -0.94,
-   "vies_temp_media": -0.38,
-   "vies_umidade_min": -6.75
+   "dias": 124,
+   "vies_temp_max": 1.02,
+   "vies_temp_min": -0.6,
+   "vies_temp_media": -0.2,
+   "vies_umidade_min": -6.12
   },
   {
-   "periodo": "desde 2019",
+   "periodo": "desde 2020",
    "mes": 11,
-   "dias": 150,
-   "vies_temp_max": 0.86,
-   "vies_temp_min": -0.58,
-   "vies_temp_media": -0.23,
-   "vies_umidade_min": -6.88
+   "dias": 120,
+   "vies_temp_max": 0.89,
+   "vies_temp_min": -0.48,
+   "vies_temp_media": -0.19,
+   "vies_umidade_min": -6.87
   },
   {
-   "periodo": "desde 2019",
+   "periodo": "desde 2020",
    "mes": 12,
-   "dias": 112,
-   "vies_temp_max": 0.85,
-   "vies_temp_min": -0.48,
-   "vies_temp_media": -0.27,
-   "vies_umidade_min": -7.79
+   "dias": 81,
+   "vies_temp_max": 0.82,
+   "vies_temp_min": -0.32,
+   "vies_temp_media": -0.22,
+   "vies_umidade_min": -8.2
   }
  ],
  "vies_anual": [
   {
    "ano": 2005,
+   "periodo": "antes de 2020",
    "dias": 175,
    "vies_temp_max": 0.59,
    "vies_temp_min": -1.66,
@@ -326,6 +332,7 @@
   },
   {
    "ano": 2006,
+   "periodo": "antes de 2020",
    "dias": 188,
    "vies_temp_max": 0.4,
    "vies_temp_min": -0.19,
@@ -333,6 +340,7 @@
   },
   {
    "ano": 2007,
+   "periodo": "antes de 2020",
    "dias": 85,
    "vies_temp_max": 0.66,
    "vies_temp_min": -1.91,
@@ -340,6 +348,7 @@
   },
   {
    "ano": 2008,
+   "periodo": "antes de 2020",
    "dias": 337,
    "vies_temp_max": -1.28,
    "vies_temp_min": -0.25,
@@ -347,6 +356,7 @@
   },
   {
    "ano": 2009,
+   "periodo": "antes de 2020",
    "dias": 329,
    "vies_temp_max": 0.3,
    "vies_temp_min": -1.36,
@@ -354,6 +364,7 @@
   },
   {
    "ano": 2010,
+   "periodo": "antes de 2020",
    "dias": 302,
    "vies_temp_max": -0.27,
    "vies_temp_min": -1.8,
@@ -361,6 +372,7 @@
   },
   {
    "ano": 2011,
+   "periodo": "antes de 2020",
    "dias": 151,
    "vies_temp_max": -0.22,
    "vies_temp_min": -1.31,
@@ -368,6 +380,7 @@
   },
   {
    "ano": 2012,
+   "periodo": "antes de 2020",
    "dias": 333,
    "vies_temp_max": 0.06,
    "vies_temp_min": -1.84,
@@ -375,6 +388,7 @@
   },
   {
    "ano": 2013,
+   "periodo": "antes de 2020",
    "dias": 324,
    "vies_temp_max": 0.17,
    "vies_temp_min": -1.22,
@@ -382,6 +396,7 @@
   },
   {
    "ano": 2014,
+   "periodo": "antes de 2020",
    "dias": 301,
    "vies_temp_max": 0.4,
    "vies_temp_min": -1.11,
@@ -389,6 +404,7 @@
   },
   {
    "ano": 2015,
+   "periodo": "antes de 2020",
    "dias": 362,
    "vies_temp_max": 0.31,
    "vies_temp_min": -1.27,
@@ -396,6 +412,7 @@
   },
   {
    "ano": 2016,
+   "periodo": "antes de 2020",
    "dias": 366,
    "vies_temp_max": 0.33,
    "vies_temp_min": -1.19,
@@ -403,6 +420,7 @@
   },
   {
    "ano": 2017,
+   "periodo": "antes de 2020",
    "dias": 365,
    "vies_temp_max": 0.2,
    "vies_temp_min": -1.4,
@@ -410,6 +428,7 @@
   },
   {
    "ano": 2018,
+   "periodo": "antes de 2020",
    "dias": 365,
    "vies_temp_max": -0.79,
    "vies_temp_min": 0.33,
@@ -417,6 +436,7 @@
   },
   {
    "ano": 2019,
+   "periodo": "antes de 2020",
    "dias": 323,
    "vies_temp_max": 0.28,
    "vies_temp_min": -1.13,
@@ -424,6 +444,7 @@
   },
   {
    "ano": 2020,
+   "periodo": "desde 2020",
    "dias": 89,
    "vies_temp_max": 1.2,
    "vies_temp_min": -0.89,
@@ -431,6 +452,7 @@
   },
   {
    "ano": 2021,
+   "periodo": "desde 2020",
    "dias": 316,
    "vies_temp_max": 0.84,
    "vies_temp_min": -1.12,
@@ -438,6 +460,7 @@
   },
   {
    "ano": 2022,
+   "periodo": "desde 2020",
    "dias": 324,
    "vies_temp_max": 0.73,
    "vies_temp_min": -0.72,
@@ -445,6 +468,7 @@
   },
   {
    "ano": 2023,
+   "periodo": "desde 2020",
    "dias": 365,
    "vies_temp_max": 0.98,
    "vies_temp_min": -0.26,
@@ -452,6 +476,7 @@
   },
   {
    "ano": 2024,
+   "periodo": "desde 2020",
    "dias": 195,
    "vies_temp_max": 1.0,
    "vies_temp_min": -0.21,
@@ -459,6 +484,7 @@
   },
   {
    "ano": 2026,
+   "periodo": "desde 2020",
    "dias": 266,
    "vies_temp_max": 1.28,
    "vies_temp_min": -0.76,
@@ -467,18 +493,18 @@
  ],
  "vies_por_periodo": [
   {
-   "periodo": "antes de 2019",
-   "dias": 3983,
-   "vies_temp_max": 0.0,
-   "vies_temp_min": -1.1,
-   "vies_umidade_min": -5.01
+   "periodo": "antes de 2020",
+   "dias": 3604,
+   "vies_temp_max": 0.23,
+   "vies_temp_min": -1.33,
+   "vies_umidade_min": -6.15
   },
   {
-   "periodo": "desde 2019",
-   "dias": 1878,
-   "vies_temp_max": 0.85,
-   "vies_temp_min": -0.73,
-   "vies_umidade_min": -7.86
+   "periodo": "desde 2020",
+   "dias": 1555,
+   "vies_temp_max": 0.97,
+   "vies_temp_min": -0.64,
+   "vies_umidade_min": -8.12
   }
  ],
  "era5_anual": [
@@ -1175,65 +1201,65 @@
   {
    "ano": 2006,
    "meses_inmet": 6,
-   "temp_max_media": 33.97,
-   "temp_min_media": 23.05,
+   "temp_max_media": 34.16,
+   "temp_min_media": 22.91,
    "temp_media": 27.72
   },
   {
    "ano": 2007,
    "meses_inmet": 1,
-   "temp_max_media": 34.36,
-   "temp_min_media": 22.95,
-   "temp_media": 27.96
+   "temp_max_media": 34.55,
+   "temp_min_media": 22.74,
+   "temp_media": 27.92
   },
   {
    "ano": 2008,
    "meses_inmet": 10,
-   "temp_max_media": 32.61,
-   "temp_min_media": 23.54,
+   "temp_max_media": 32.62,
+   "temp_min_media": 23.53,
    "temp_media": 27.58
   },
   {
    "ano": 2009,
    "meses_inmet": 10,
-   "temp_max_media": 33.68,
-   "temp_min_media": 22.44,
+   "temp_max_media": 33.7,
+   "temp_min_media": 22.43,
    "temp_media": 27.12
   },
   {
    "ano": 2010,
    "meses_inmet": 9,
-   "temp_max_media": 34.44,
-   "temp_min_media": 22.82,
-   "temp_media": 27.97
+   "temp_max_media": 34.48,
+   "temp_min_media": 22.8,
+   "temp_media": 27.98
   },
   {
    "ano": 2011,
    "meses_inmet": 4,
-   "temp_max_media": 33.66,
-   "temp_min_media": 22.52,
+   "temp_max_media": 33.81,
+   "temp_min_media": 22.39,
    "temp_media": 27.29
   },
   {
    "ano": 2012,
    "meses_inmet": 10,
-   "temp_max_media": 35.36,
-   "temp_min_media": 22.56,
-   "temp_media": 28.13
+   "temp_max_media": 35.37,
+   "temp_min_media": 22.53,
+   "temp_media": 28.11
   },
   {
    "ano": 2013,
    "meses_inmet": 10,
-   "temp_max_media": 34.77,
-   "temp_min_media": 23.27,
+   "temp_max_media": 34.76,
+   "temp_min_media": 23.28,
    "temp_media": 28.2
   },
   {
    "ano": 2014,
    "meses_inmet": 9,
-   "temp_max_media": 34.03,
-   "temp_min_media": 22.87,
-   "temp_media": 27.67
+   "temp_max_media": 34.12,
+   "temp_min_media": 22.83,
+   "temp_media": 27.68
   },
   {
    "ano": 2015,
@@ -1266,30 +1292,30 @@
   {
    "ano": 2019,
    "meses_inmet": 10,
-   "temp_max_media": 34.41,
-   "temp_min_media": 23.0,
-   "temp_media": 27.94
+   "temp_max_media": 34.3,
+   "temp_min_media": 22.95,
+   "temp_media": 27.88
   },
   {
    "ano": 2020,
    "meses_inmet": 3,
-   "temp_max_media": 34.47,
-   "temp_min_media": 22.67,
-   "temp_media": 27.66
+   "temp_max_media": 34.52,
+   "temp_min_media": 22.82,
+   "temp_media": 27.74
   },
   {
    "ano": 2021,
    "meses_inmet": 10,
-   "temp_max_media": 34.22,
-   "temp_min_media": 22.66,
-   "temp_media": 27.38
+   "temp_max_media": 34.25,
+   "temp_min_media": 22.64,
+   "temp_media": 27.37
   },
   {
    "ano": 2022,
    "meses_inmet": 10,
-   "temp_max_media": 33.75,
-   "temp_min_media": 22.39,
-   "temp_media": 27.09
+   "temp_max_media": 33.81,
+   "temp_min_media": 22.33,
+   "temp_media": 27.07
   },
   {
    "ano": 2023,
@@ -1301,300 +1327,300 @@
   {
    "ano": 2024,
    "meses_inmet": 6,
-   "temp_max_media": 35.12,
-   "temp_min_media": 22.7,
-   "temp_media": 27.99
+   "temp_max_media": 35.16,
+   "temp_min_media": 22.85,
+   "temp_media": 28.06
   },
   {
    "ano": 2025,
    "meses_inmet": 0,
-   "temp_max_media": 35.11,
-   "temp_min_media": 23.12,
-   "temp_media": 28.19
+   "temp_max_media": 35.24,
+   "temp_min_media": 23.21,
+   "temp_media": 28.24
   }
  ],
  "meses_preenchidos": [
   {
    "ano": 2005,
    "mes": 5,
-   "temp_max_media": 31.79,
-   "temp_min_media": 23.36
+   "temp_max_media": 31.87,
+   "temp_min_media": 22.98
   },
   {
    "ano": 2005,
    "mes": 7,
-   "temp_max_media": 33.57,
-   "temp_min_media": 21.16
+   "temp_max_media": 33.78,
+   "temp_min_media": 20.86
   },
   {
    "ano": 2005,
    "mes": 8,
-   "temp_max_media": 35.36,
-   "temp_min_media": 21.35
+   "temp_max_media": 35.85,
+   "temp_min_media": 20.82
   },
   {
    "ano": 2005,
    "mes": 11,
-   "temp_max_media": 37.79,
-   "temp_min_media": 23.89
+   "temp_max_media": 38.03,
+   "temp_min_media": 23.85
   },
   {
    "ano": 2006,
    "mes": 5,
-   "temp_max_media": 31.66,
-   "temp_min_media": 23.18
+   "temp_max_media": 31.73,
+   "temp_min_media": 22.8
   },
   {
    "ano": 2006,
    "mes": 8,
-   "temp_max_media": 35.09,
-   "temp_min_media": 21.0
+   "temp_max_media": 35.58,
+   "temp_min_media": 20.46
   },
   {
    "ano": 2006,
    "mes": 9,
-   "temp_max_media": 36.09,
-   "temp_min_media": 22.34
+   "temp_max_media": 36.79,
+   "temp_min_media": 21.96
   },
   {
    "ano": 2006,
    "mes": 10,
-   "temp_max_media": 36.86,
-   "temp_min_media": 23.56
+   "temp_max_media": 37.44,
+   "temp_min_media": 23.34
   },
   {
    "ano": 2006,
    "mes": 11,
-   "temp_max_media": 36.4,
-   "temp_min_media": 23.74
+   "temp_max_media": 36.64,
+   "temp_min_media": 23.7
   },
   {
    "ano": 2006,
    "mes": 12,
-   "temp_max_media": 35.63,
-   "temp_min_media": 24.02
+   "temp_max_media": 35.86,
+   "temp_min_media": 23.84
   },
   {
    "ano": 2007,
    "mes": 1,
-   "temp_max_media": 35.53,
-   "temp_min_media": 24.25
+   "temp_max_media": 35.47,
+   "temp_min_media": 24.29
   },
   {
    "ano": 2007,
    "mes": 2,
-   "temp_max_media": 31.08,
-   "temp_min_media": 23.0
+   "temp_max_media": 30.94,
+   "temp_min_media": 22.99
   },
   {
    "ano": 2007,
    "mes": 3,
-   "temp_max_media": 31.75,
-   "temp_min_media": 23.03
+   "temp_max_media": 31.67,
+   "temp_min_media": 22.9
   },
   {
    "ano": 2007,
    "mes": 4,
-   "temp_max_media": 32.04,
-   "temp_min_media": 23.32
+   "temp_max_media": 32.15,
+   "temp_min_media": 23.09
   },
   {
    "ano": 2007,
    "mes": 5,
-   "temp_max_media": 33.1,
-   "temp_min_media": 23.57
+   "temp_max_media": 33.18,
+   "temp_min_media": 23.19
   },
   {
    "ano": 2007,
    "mes": 6,
-   "temp_max_media": 33.1,
-   "temp_min_media": 22.17
+   "temp_max_media": 33.28,
+   "temp_min_media": 21.95
   },
   {
    "ano": 2007,
    "mes": 7,
-   "temp_max_media": 34.07,
-   "temp_min_media": 21.61
+   "temp_max_media": 34.28,
+   "temp_min_media": 21.3
   },
   {
    "ano": 2007,
    "mes": 8,
-   "temp_max_media": 35.21,
-   "temp_min_media": 21.23
+   "temp_max_media": 35.69,
+   "temp_min_media": 20.69
   },
   {
    "ano": 2007,
    "mes": 9,
-   "temp_max_media": 36.51,
-   "temp_min_media": 22.5
+   "temp_max_media": 37.21,
+   "temp_min_media": 22.12
   },
   {
    "ano": 2007,
    "mes": 10,
-   "temp_max_media": 37.51,
-   "temp_min_media": 23.68
+   "temp_max_media": 38.09,
+   "temp_min_media": 23.46
   },
   {
    "ano": 2007,
    "mes": 12,
-   "temp_max_media": 34.7,
-   "temp_min_media": 23.62
+   "temp_max_media": 34.93,
+   "temp_min_media": 23.45
   },
   {
    "ano": 2008,
    "mes": 1,
-   "temp_max_media": 32.49,
+   "temp_max_media": 32.43,
+   "temp_min_media": 22.89
+  },
+  {
+   "ano": 2008,
+   "mes": 12,
+   "temp_max_media": 34.91,
+   "temp_min_media": 23.66
+  },
+  {
+   "ano": 2009,
+   "mes": 1,
+   "temp_max_media": 33.01,
+   "temp_min_media": 23.28
+  },
+  {
+   "ano": 2009,
+   "mes": 12,
+   "temp_max_media": 35.56,
+   "temp_min_media": 23.87
+  },
+  {
+   "ano": 2010,
+   "mes": 1,
+   "temp_max_media": 33.34,
+   "temp_min_media": 23.55
+  },
+  {
+   "ano": 2010,
+   "mes": 11,
+   "temp_max_media": 37.13,
+   "temp_min_media": 23.97
+  },
+  {
+   "ano": 2010,
+   "mes": 12,
+   "temp_max_media": 34.16,
+   "temp_min_media": 23.32
+  },
+  {
+   "ano": 2011,
+   "mes": 1,
+   "temp_max_media": 32.19,
    "temp_min_media": 22.85
   },
   {
-   "ano": 2008,
-   "mes": 12,
-   "temp_max_media": 34.68,
-   "temp_min_media": 23.83
-  },
-  {
-   "ano": 2009,
-   "mes": 1,
-   "temp_max_media": 33.07,
-   "temp_min_media": 23.24
-  },
-  {
-   "ano": 2009,
-   "mes": 12,
-   "temp_max_media": 35.33,
-   "temp_min_media": 24.04
-  },
-  {
-   "ano": 2010,
-   "mes": 1,
-   "temp_max_media": 33.4,
-   "temp_min_media": 23.51
-  },
-  {
-   "ano": 2010,
-   "mes": 11,
-   "temp_max_media": 36.89,
-   "temp_min_media": 24.01
-  },
-  {
-   "ano": 2010,
-   "mes": 12,
-   "temp_max_media": 33.92,
-   "temp_min_media": 23.49
-  },
-  {
-   "ano": 2011,
-   "mes": 1,
-   "temp_max_media": 32.25,
-   "temp_min_media": 22.82
-  },
-  {
    "ano": 2011,
    "mes": 2,
-   "temp_max_media": 31.11,
-   "temp_min_media": 22.84
+   "temp_max_media": 30.98,
+   "temp_min_media": 22.83
   },
   {
    "ano": 2011,
    "mes": 3,
-   "temp_max_media": 32.01,
-   "temp_min_media": 22.87
+   "temp_max_media": 31.93,
+   "temp_min_media": 22.74
   },
   {
    "ano": 2011,
    "mes": 4,
-   "temp_max_media": 31.91,
-   "temp_min_media": 22.99
+   "temp_max_media": 32.02,
+   "temp_min_media": 22.76
   },
   {
    "ano": 2011,
    "mes": 8,
-   "temp_max_media": 35.34,
-   "temp_min_media": 21.05
+   "temp_max_media": 35.83,
+   "temp_min_media": 20.52
   },
   {
    "ano": 2011,
    "mes": 9,
-   "temp_max_media": 37.14,
-   "temp_min_media": 22.24
+   "temp_max_media": 37.84,
+   "temp_min_media": 21.86
   },
   {
    "ano": 2011,
    "mes": 10,
-   "temp_max_media": 36.02,
-   "temp_min_media": 22.78
+   "temp_max_media": 36.6,
+   "temp_min_media": 22.57
   },
   {
    "ano": 2011,
    "mes": 11,
-   "temp_max_media": 35.24,
-   "temp_min_media": 23.15
+   "temp_max_media": 35.48,
+   "temp_min_media": 23.11
   },
   {
    "ano": 2012,
    "mes": 3,
-   "temp_max_media": 32.5,
-   "temp_min_media": 22.94
+   "temp_max_media": 32.43,
+   "temp_min_media": 22.81
   },
   {
    "ano": 2012,
    "mes": 4,
-   "temp_max_media": 33.25,
-   "temp_min_media": 23.33
+   "temp_max_media": 33.36,
+   "temp_min_media": 23.11
   },
   {
    "ano": 2013,
    "mes": 1,
-   "temp_max_media": 33.4,
-   "temp_min_media": 23.83
+   "temp_max_media": 33.34,
+   "temp_min_media": 23.87
   },
   {
    "ano": 2013,
    "mes": 2,
-   "temp_max_media": 34.83,
-   "temp_min_media": 24.21
+   "temp_max_media": 34.7,
+   "temp_min_media": 24.2
   },
   {
    "ano": 2014,
    "mes": 7,
-   "temp_max_media": 33.64,
-   "temp_min_media": 21.63
+   "temp_max_media": 33.84,
+   "temp_min_media": 21.33
   },
   {
    "ano": 2014,
    "mes": 10,
-   "temp_max_media": 36.96,
-   "temp_min_media": 23.68
+   "temp_max_media": 37.54,
+   "temp_min_media": 23.46
   },
   {
    "ano": 2014,
    "mes": 11,
-   "temp_max_media": 35.54,
-   "temp_min_media": 23.33
-  },
-  {
-   "ano": 2019,
-   "mes": 5,
-   "temp_max_media": 32.96,
+   "temp_max_media": 35.78,
    "temp_min_media": 23.29
   },
   {
    "ano": 2019,
+   "mes": 5,
+   "temp_max_media": 32.67,
+   "temp_min_media": 23.15
+  },
+  {
+   "ano": 2019,
    "mes": 6,
-   "temp_max_media": 33.91,
-   "temp_min_media": 22.8
+   "temp_max_media": 32.98,
+   "temp_min_media": 22.29
   },
   {
    "ano": 2020,
    "mes": 4,
-   "temp_max_media": 32.96,
-   "temp_min_media": 23.62
+   "temp_max_media": 33.01,
+   "temp_min_media": 23.66
   },
   {
    "ano": 2020,
    "mes": 5,
-   "temp_max_media": 32.85,
-   "temp_min_media": 23.22
+   "temp_max_media": 32.91,
+   "temp_min_media": 23.28
   },
   {
    "ano": 2020,
@@ -1605,128 +1631,128 @@
   {
    "ano": 2020,
    "mes": 7,
-   "temp_max_media": 34.58,
+   "temp_max_media": 34.71,
+   "temp_min_media": 21.12
+  },
+  {
+   "ano": 2020,
+   "mes": 8,
+   "temp_max_media": 36.13,
    "temp_min_media": 20.8
   },
   {
    "ano": 2020,
-   "mes": 8,
-   "temp_max_media": 35.96,
-   "temp_min_media": 20.35
-  },
-  {
-   "ano": 2020,
    "mes": 9,
-   "temp_max_media": 37.61,
-   "temp_min_media": 22.36
+   "temp_max_media": 37.71,
+   "temp_min_media": 22.72
   },
   {
    "ano": 2020,
    "mes": 10,
-   "temp_max_media": 38.41,
-   "temp_min_media": 23.31
+   "temp_max_media": 38.46,
+   "temp_min_media": 23.65
   },
   {
    "ano": 2020,
    "mes": 11,
-   "temp_max_media": 34.89,
-   "temp_min_media": 24.01
+   "temp_max_media": 34.92,
+   "temp_min_media": 24.11
   },
   {
    "ano": 2020,
    "mes": 12,
-   "temp_max_media": 34.96,
-   "temp_min_media": 23.76
+   "temp_max_media": 34.94,
+   "temp_min_media": 23.93
   },
   {
    "ano": 2021,
    "mes": 1,
-   "temp_max_media": 32.68,
-   "temp_min_media": 23.66
+   "temp_max_media": 33.1,
+   "temp_min_media": 23.25
   },
   {
    "ano": 2021,
    "mes": 12,
-   "temp_max_media": 34.29,
-   "temp_min_media": 24.02
+   "temp_max_media": 34.27,
+   "temp_min_media": 24.18
   },
   {
    "ano": 2022,
    "mes": 1,
-   "temp_max_media": 32.11,
-   "temp_min_media": 23.15
+   "temp_max_media": 32.54,
+   "temp_min_media": 22.73
   },
   {
    "ano": 2022,
    "mes": 2,
-   "temp_max_media": 33.34,
-   "temp_min_media": 23.11
+   "temp_max_media": 33.64,
+   "temp_min_media": 22.82
   },
   {
    "ano": 2024,
    "mes": 7,
-   "temp_max_media": 34.1,
-   "temp_min_media": 19.82
+   "temp_max_media": 34.23,
+   "temp_min_media": 20.14
   },
   {
    "ano": 2024,
    "mes": 8,
-   "temp_max_media": 36.07,
-   "temp_min_media": 19.67
+   "temp_max_media": 36.24,
+   "temp_min_media": 20.12
   },
   {
    "ano": 2024,
    "mes": 9,
-   "temp_max_media": 37.67,
-   "temp_min_media": 21.4
+   "temp_max_media": 37.78,
+   "temp_min_media": 21.76
   },
   {
    "ano": 2024,
    "mes": 10,
-   "temp_max_media": 38.28,
-   "temp_min_media": 23.03
+   "temp_max_media": 38.33,
+   "temp_min_media": 23.36
   },
   {
    "ano": 2024,
    "mes": 11,
-   "temp_max_media": 38.06,
-   "temp_min_media": 23.59
+   "temp_max_media": 38.09,
+   "temp_min_media": 23.68
   },
   {
    "ano": 2024,
    "mes": 12,
-   "temp_max_media": 36.07,
-   "temp_min_media": 23.58
+   "temp_max_media": 36.04,
+   "temp_min_media": 23.75
   },
   {
    "ano": 2025,
    "mes": 1,
-   "temp_max_media": 32.71,
-   "temp_min_media": 23.54
+   "temp_max_media": 33.13,
+   "temp_min_media": 23.12
   },
   {
    "ano": 2025,
    "mes": 2,
-   "temp_max_media": 32.86,
-   "temp_min_media": 22.89
+   "temp_max_media": 33.16,
+   "temp_min_media": 22.6
   },
   {
    "ano": 2025,
    "mes": 3,
-   "temp_max_media": 32.46,
-   "temp_min_media": 22.74
+   "temp_max_media": 32.68,
+   "temp_min_media": 22.64
   },
   {
    "ano": 2025,
    "mes": 4,
-   "temp_max_media": 33.63,
-   "temp_min_media": 22.93
+   "temp_max_media": 33.69,
+   "temp_min_media": 22.97
   },
   {
    "ano": 2025,
    "mes": 5,
-   "temp_max_media": 34.14,
-   "temp_min_media": 22.85
+   "temp_max_media": 34.19,
+   "temp_min_media": 22.91
   },
   {
    "ano": 2025,
@@ -1737,56 +1763,56 @@
   {
    "ano": 2025,
    "mes": 7,
-   "temp_max_media": 35.36,
-   "temp_min_media": 21.92
+   "temp_max_media": 35.49,
+   "temp_min_media": 22.24
   },
   {
    "ano": 2025,
    "mes": 8,
-   "temp_max_media": 36.61,
-   "temp_min_media": 22.0
+   "temp_max_media": 36.79,
+   "temp_min_media": 22.45
   },
   {
    "ano": 2025,
    "mes": 9,
-   "temp_max_media": 38.37,
-   "temp_min_media": 23.68
+   "temp_max_media": 38.48,
+   "temp_min_media": 24.03
   },
   {
    "ano": 2025,
    "mes": 10,
-   "temp_max_media": 38.38,
-   "temp_min_media": 23.81
+   "temp_max_media": 38.43,
+   "temp_min_media": 24.14
   },
   {
    "ano": 2025,
    "mes": 11,
-   "temp_max_media": 37.63,
-   "temp_min_media": 24.48
+   "temp_max_media": 37.66,
+   "temp_min_media": 24.58
   },
   {
    "ano": 2025,
    "mes": 12,
-   "temp_max_media": 35.21,
-   "temp_min_media": 24.13
+   "temp_max_media": 35.18,
+   "temp_min_media": 24.29
   },
   {
    "ano": 2026,
    "mes": 1,
-   "temp_max_media": 34.28,
-   "temp_min_media": 23.9
+   "temp_max_media": 34.71,
+   "temp_min_media": 23.48
   },
   {
    "ano": 2026,
    "mes": 2,
-   "temp_max_media": 32.53,
-   "temp_min_media": 23.04
+   "temp_max_media": 32.83,
+   "temp_min_media": 22.75
   },
   {
    "ano": 2026,
    "mes": 3,
-   "temp_max_media": 32.88,
-   "temp_min_media": 23.28
+   "temp_max_media": 33.11,
+   "temp_min_media": 23.18
   }
  ],
  "tendencias": {
@@ -1942,33 +1968,63 @@
   },
   "preenchido_temp_max": {
    "n": 20,
-   "inclinacao_por_decada": 0.44,
-   "ic95_inferior": -0.21,
-   "ic95_superior": 1.1,
-   "intercepto": -55.31,
-   "r2": 0.12,
+   "inclinacao_por_decada": 0.4,
+   "ic95_inferior": -0.29,
+   "ic95_superior": 1.09,
+   "intercepto": -47.14,
+   "r2": 0.1,
    "x_inicio": 2006.0,
    "x_fim": 2025.0,
-   "autocorrelacao": 0.08,
-   "n_efetivo": 17.07,
+   "autocorrelacao": 0.11,
+   "n_efetivo": 15.91,
    "significativa": false,
-   "y_inicio": 33.89,
+   "y_inicio": 33.97,
    "y_fim": 34.74
   },
   "preenchido_temp_min": {
    "n": 20,
-   "inclinacao_por_decada": -0.05,
-   "ic95_inferior": -0.45,
-   "ic95_superior": 0.36,
-   "intercepto": 32.38,
+   "inclinacao_por_decada": 0.05,
+   "ic95_inferior": -0.35,
+   "ic95_superior": 0.44,
+   "intercepto": 13.76,
    "r2": 0.0,
    "x_inicio": 2006.0,
    "x_fim": 2025.0,
-   "autocorrelacao": 0.1,
-   "n_efetivo": 16.38,
+   "autocorrelacao": 0.07,
+   "n_efetivo": 17.47,
    "significativa": false,
-   "y_inicio": 22.99,
-   "y_fim": 22.9
+   "y_inicio": 22.88,
+   "y_fim": 22.97
+  },
+  "era5_anos_preenchido_temp_max": {
+   "n": 20,
+   "inclinacao_por_decada": -0.17,
+   "ic95_inferior": -0.73,
+   "ic95_superior": 0.39,
+   "intercepto": 68.81,
+   "r2": 0.03,
+   "x_inicio": 2006.0,
+   "x_fim": 2025.0,
+   "autocorrelacao": 0.12,
+   "n_efetivo": 15.72,
+   "significativa": false,
+   "y_inicio": 34.22,
+   "y_fim": 33.89
+  },
+  "era5_anos_preenchido_temp_min": {
+   "n": 20,
+   "inclinacao_por_decada": -0.34,
+   "ic95_inferior": -0.94,
+   "ic95_superior": 0.26,
+   "intercepto": 92.18,
+   "r2": 0.22,
+   "x_inicio": 2006.0,
+   "x_fim": 2025.0,
+   "autocorrelacao": 0.39,
+   "n_efetivo": 8.74,
+   "significativa": false,
+   "y_inicio": 24.2,
+   "y_fim": 23.56
   }
  }
 }

@@ -311,7 +311,9 @@ def arredondar(valor):
     do DuckDB muda o último bit conforme a máquina (21,2249999… aqui, 21,2250000… no runner).
     Arredondar antes para 6 casas apaga esse ruído; depois vale a regra "metade para cima".
     """
-    if isinstance(valor, float) and math.isfinite(valor):
+    if isinstance(valor, float):
+        if not math.isfinite(valor):
+            return None  # NaN (correlação de série constante, por exemplo) não é JSON válido
         limpo = Decimal(repr(round(valor, 6)))
         return float(limpo.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
     return valor

@@ -4,6 +4,7 @@ import math
 import statistics
 from datetime import date, timedelta
 
+import duckdb
 import pyarrow as pa
 import pytest
 import requests
@@ -382,6 +383,8 @@ def test_salvar_grava_e_le_de_volta(tmp_path, fixtures):
 # preenchido não coincida por acaso com a "verdade" da estação.
 
 ANOS_INMET = (2017, 2019)
+# Os dados sintéticos têm um ano de cada lado da quebra; nos testes ela fica em 2019.
+QUEBRA_SINTETICA = date(2019, 1, 1)
 LACUNAS = set(_intervalo(date(2017, 3, 10), date(2017, 3, 31))) | set(
     _intervalo(date(2019, 7, 5), date(2019, 7, 31))
 )
@@ -410,7 +413,7 @@ def inmet(dia: date) -> tuple[float, float, float]:
 
 def era5(dia: date, modelo: str) -> dict:
     maxima, minima, media = inmet(dia)
-    dmax, dmin, dmed, umidade = DESVIOS[(modelo, dia < reanalise.MUDANCA_COORDENADAS)]
+    dmax, dmin, dmed, umidade = DESVIOS[(modelo, dia < QUEBRA_SINTETICA)]
     if dia in LACUNAS:
         dmax, dmin, dmed = (a + b for a, b in zip((dmax, dmin, dmed), EXTRA_LACUNA, strict=True))
     linha = {
@@ -442,8 +445,15 @@ def tabela_era5() -> pa.Table:
     return pa.Table.from_pydict(colunas, schema=reanalise.ESQUEMA)
 
 
+@pytest.fixture(scope="module", autouse=True)
+def quebra_em_2019():
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(reanalise, "QUEBRA_VIES", QUEBRA_SINTETICA)
+        yield
+
+
 @pytest.fixture(scope="module")
-def con(tmp_path_factory):
+def con(tmp_path_factory, quebra_em_2019):
     pasta = tmp_path_factory.mktemp("reanalise")
     dias = {d: inmet(d)[:2] for d in dias_inmet()}
     gravar_particoes(serie_por_dia(dias, umidade=UMIDADE_INMET), pasta / "horario")
@@ -681,6 +691,8 @@ def test_exportar(con):
         "coordenadas",
         "ultimo_dia",
         "mudanca_coordenadas",
+        "quebra_vies",
+        "anos_suspeitos",
         "validacao",
         "vies_mensal",
         "vies_anual",
@@ -694,6 +706,9 @@ def test_exportar(con):
     assert dados["modelo_principal"] == "era5"
     assert dados["ultimo_dia"] == "2020-01-10"
     assert dados["mudanca_coordenadas"] == "2019-01-01"
+    assert dados["quebra_vies"] == "2019-01-01"
+    assert dados["anos_suspeitos"] == []  # um ano por período: sem mediana
+    assert {r["periodo"] for r in dados["vies_anual"]} == {"antes de 2019", "desde 2019"}
     assert dados["coordenadas"] == {"latitude": reanalise.LATITUDE, "longitude": reanalise.LONGITUDE}
     assert len(dados["validacao"]) == len(reanalise.VARIAVEIS_VALIDACAO) * len(reanalise.MODELOS)
     assert len(dados["vies_mensal"]) == 24  # só o era5
@@ -716,6 +731,79 @@ def test_exportar(con):
         assert linha["temp_max_media"] == round(linha["temp_max_media"], 2)
     variaveis = ("temp_max", "temp_min", "temp_media")
     nomes = {f"era5_{i}_{v}" for i in reanalise.INICIOS_TENDENCIA for v in variaveis}
+    nomes |= {"preenchido_temp_max", "era5_anos_preenchido_temp_max", "era5_anos_preenchido_temp_min"}
     assert nomes <= set(dados["tendencias"])
     texto = json.dumps(dados, default=str)
     assert json.loads(texto)["ultimo_dia"] == "2020-01-10"
+
+
+def test_periodos_seguem_a_quebra():
+    assert reanalise.periodos() == ("antes de 2019", "desde 2019")
+
+
+# ---------------------------------------------------------------- anos suspeitos (tabelas falsas)
+
+
+def _con_vies_anual(linhas: list[tuple]) -> duckdb.DuckDBPyConnection:
+    conexao = duckdb.connect()
+    conexao.execute(
+        "create table vies_anual (modelo varchar, ano int, periodo varchar, dias int, "
+        "vies_temp_max double, vies_temp_min double, vies_umidade_min double)"
+    )
+    conexao.executemany("insert into vies_anual values (?, ?, ?, ?, ?, ?, ?)", linhas)
+    reanalise.criar_view_anos_suspeitos(conexao)
+    return conexao
+
+
+def test_anos_suspeitos_pela_maxima_ou_pela_minima():
+    antes, depois = "antes de 2020", "desde 2020"
+    con_falsa = _con_vies_anual(
+        [
+            ("era5", 2008, antes, 330, -1.3, -0.3, None),  # máxima foge da mediana (0,2)
+            ("era5", 2012, antes, 330, 0.1, -1.2, None),
+            ("era5", 2015, antes, 330, 0.2, -1.3, None),
+            ("era5", 2016, antes, 330, 0.3, -1.2, None),
+            ("era5", 2018, antes, 330, -0.7, 0.3, None),  # mínima foge da mediana (−1,2)
+            ("era5", 2011, antes, 150, -3.0, 2.0, None),  # poucos dias: nem conta
+            ("era5", 2021, depois, 320, 0.8, -1.1, None),
+            ("era5", 2022, depois, 320, 0.7, -0.7, None),
+            ("era5", 2023, depois, 365, 1.0, -0.3, None),
+            ("era5_land", 2008, antes, 330, -5.0, 0.0, None),  # período com um ano só: sem mediana
+        ]
+    )
+    linhas = tabela(con_falsa, "select modelo, ano from anos_suspeitos order by modelo, ano")
+    assert linhas == [{"modelo": "era5", "ano": 2008}, {"modelo": "era5", "ano": 2018}]
+
+
+def test_anos_suspeitos_limite_exclusivo():
+    antes = "antes de 2020"
+    # mediana 0,0; desvio de exatamente 1,0 não é suspeito, 1,01 é
+    con_falsa = _con_vies_anual(
+        [
+            ("era5", 2010, antes, 300, 0.0, 0.0, None),
+            ("era5", 2011, antes, 300, 0.0, 0.0, None),
+            ("era5", 2012, antes, 300, 1.0, 0.0, None),
+            ("era5", 2013, antes, 300, 0.0, -1.01, None),
+        ]
+    )
+    assert [r["ano"] for r in tabela(con_falsa, "select ano from anos_suspeitos")] == [2013]
+
+
+def test_vies_mensal_ignora_os_anos_suspeitos():
+    con_falsa = duckdb.connect()
+    con_falsa.execute(
+        "create table comparacao_diaria (modelo varchar, ano int, mes int, periodo varchar, "
+        "temp_max double, era5_temp_max double, temp_min double, era5_temp_min double, "
+        "temp_media double, era5_temp_media double, umidade_min double, era5_umidade_min double)"
+    )
+    linhas = [
+        ("era5", ano, 1, "antes de 2020", 35.0 + d, 34.0, 23.0, 24.0, 28.0, 28.5, 40.0, 45.0)
+        for ano, d in ((2010, 0.0), (2011, 0.0), (2018, -3.0))
+    ]
+    con_falsa.executemany("insert into comparacao_diaria values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", linhas)
+    con_falsa.execute("create table anos_suspeitos as select 'era5' as modelo, 2018 as ano")
+    reanalise.criar_view_vies_mensal(con_falsa)
+    linha = tabela(con_falsa, "select * from vies_mensal")[0]
+    assert linha["dias"] == 2
+    assert linha["vies_temp_max"] == pytest.approx(1.0)
+    assert linha["vies_temp_min"] == pytest.approx(-1.0)

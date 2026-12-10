@@ -155,12 +155,21 @@ def cmd_reanalise(args: argparse.Namespace) -> int:
     args.saida.parent.mkdir(parents=True, exist_ok=True)
     args.saida.write_text(json.dumps(dados, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
     print(f"Agregados gravados em {args.saida} (ERA5 até {dados['ultimo_dia']})\n")
+
+    def fmt(valor, formato: str) -> str:
+        return "—" if valor is None else format(valor, formato)
+
     print("A312 − reanálise, dias válidos:")
     for v in dados["validacao"]:
         print(
-            f"  {v['modelo']:9s} {v['variavel']:12s} viés {v['vies']:+6.2f}  REQM {v['reqm']:5.2f}  "
-            f"r diário {v['correlacao_diaria']:.2f}  r anomalia mensal {v['correlacao_anomalia_mensal']:.2f}"
+            f"  {v['modelo']:9s} {v['variavel']:12s} viés {fmt(v['vies'], '+6.2f')}  "
+            f"REQM {fmt(v['reqm'], '5.2f')}  r diário {fmt(v['correlacao_diaria'], '.2f')}  "
+            f"r anomalia mensal {fmt(v['correlacao_anomalia_mensal'], '.2f')}"
         )
+    print("\nViés da máxima por período (sem os anos suspeitos):")
+    for p in dados["vies_por_periodo"]:
+        print(f"  {p['periodo']:15s} {fmt(p['vies_temp_max'], '+6.2f')}  ({p['dias']} dias)")
+    print(f"Anos suspeitos (provável problema de sensor): {dados['anos_suspeitos'] or 'nenhum'}")
     print("\nTendência por década (IC 95%):")
     for nome, t in dados["tendencias"].items():
         if t is None:

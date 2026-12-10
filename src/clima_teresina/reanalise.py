@@ -12,7 +12,7 @@ modelos são baixados:
 O que sai daqui:
 
 - validação dia a dia contra a A312 (viés, erro quadrático médio, correlação) e o viés de cada
-  ano, que denuncia problemas de sensor e a mudança de coordenadas de 2019;
+  ano, que denuncia problemas de sensor e o degrau de 2020;
 - a série da A312 com os meses inválidos preenchidos pelo ERA5 corrigido pelo viés médio de
   cada mês do ano (a origem de cada mês fica marcada);
 - a série anual do ERA5 desde 1940, com as tendências desde 1961 e desde 1979.
@@ -40,7 +40,9 @@ from clima_teresina.metricas import arredondar, limpar, regressao_linear, tabela
 logger = logging.getLogger(__name__)
 
 URL_ARQUIVO = "https://archive-api.open-meteo.com/v1/archive"
-# Coordenadas atuais da A312 (o cadastro mudou em 2019; as duas caem na mesma célula do ERA5).
+# Coordenadas atuais da A312. O cadastro mudou em 2019: as duas caem na mesma célula do ERA5
+# (0,25°), mas não do ERA5-Land (0,1°), então a linha do ERA5-Land na validação compara os dias
+# antes de 2019 com a célula vizinha à das coordenadas antigas.
 LATITUDE = -5.0347
 LONGITUDE = -42.8014
 FUSO = "America/Fortaleza"
@@ -76,19 +78,30 @@ VARIAVEIS_VALIDACAO = {
     "temp_media": "Temperatura média diária (°C)",
     "umidade_min": "Umidade relativa mínima diária (%)",
 }
-# Data da mudança de coordenadas no cadastro da A312 (ver docs/dados.md).
+# Data da mudança de coordenadas no cadastro da A312 (ver docs/dados.md). Só informativa.
 MUDANCA_COORDENADAS = date(2019, 1, 1)
+# Onde o viés da máxima (A312 − ERA5) muda de patamar: 2019 ainda fica no nível de antes
+# (+0,3 °C) e de 2020 em diante a estação mede de +0,7 a +1,3 °C a mais. O viés usado no
+# preenchimento é calculado separadamente antes e depois desta data.
+QUEBRA_VIES = date(2020, 1, 1)
+# Um ano é suspeito (provável problema de sensor) quando o viés anual da máxima ou da mínima se
+# afasta mais que isto da mediana do seu período. Só entram anos com dias suficientes, e só
+# períodos com anos suficientes para a mediana fazer sentido.
+LIMITE_SUSPEITO_C = 1.0
+DIAS_MINIMOS_ANO = 200
+ANOS_MINIMOS_PERIODO = 3
 # Períodos das tendências longas: 1961 é o começo da normal climatológica mais antiga em uso; 1979
 # é o começo da era dos satélites, quando o ERA5 fica bem mais confiável.
 INICIOS_TENDENCIA = (1961, 1979)
 
 
-PERIODOS = ("antes de 2019", "desde 2019")
+def periodos() -> tuple[str, str]:
+    return f"antes de {QUEBRA_VIES.year}", f"desde {QUEBRA_VIES.year}"
 
 
 def _sql_periodo(expressao_data: str) -> str:
-    antes, depois = PERIODOS
-    return f"case when {expressao_data} < date '{MUDANCA_COORDENADAS}' then '{antes}' else '{depois}' end"
+    antes, depois = periodos()
+    return f"case when {expressao_data} < date '{QUEBRA_VIES}' then '{antes}' else '{depois}' end"
 
 
 class ErroReanalise(Exception):
@@ -219,6 +232,55 @@ def salvar(tabela_diaria: pa.Table, caminho: Path) -> None:
     temporario.replace(caminho)
 
 
+def criar_view_anos_suspeitos(con: duckdb.DuckDBPyConnection) -> None:
+    """Anos cujo viés anual da máxima ou da mínima foge da mediana do período. Requer `vies_anual`.
+
+    São anos em que a estação discorda da reanálise de um jeito que o clima regional não explica
+    (2008 e 2018 na A312): ficam de fora do viés usado para preencher lacunas.
+    """
+    con.execute(
+        f"""
+        create or replace view anos_suspeitos as
+        with anos as (
+            select * from vies_anual
+            where dias >= {DIAS_MINIMOS_ANO} and vies_temp_max is not null and vies_temp_min is not null
+        ),
+        medianas as (
+            select modelo, periodo, median(vies_temp_max) as mediana_max,
+                median(vies_temp_min) as mediana_min
+            from anos
+            group by modelo, periodo
+            having count(*) >= {ANOS_MINIMOS_PERIODO}
+        )
+        select a.modelo, a.ano, a.periodo,
+            a.vies_temp_max - m.mediana_max as desvio_max,
+            a.vies_temp_min - m.mediana_min as desvio_min
+        from anos a join medianas m using (modelo, periodo)
+        where abs(a.vies_temp_max - m.mediana_max) > {LIMITE_SUSPEITO_C}
+            or abs(a.vies_temp_min - m.mediana_min) > {LIMITE_SUSPEITO_C}
+        """
+    )
+
+
+def criar_view_vies_mensal(con: duckdb.DuckDBPyConnection) -> None:
+    """Viés médio de cada mês do ano por período, sem os anos suspeitos. Requer `comparacao_diaria`."""
+    con.execute(
+        """
+        create or replace view vies_mensal as
+        select modelo, periodo, mes, count(*) as dias,
+            avg(temp_max - era5_temp_max) as vies_temp_max,
+            avg(temp_min - era5_temp_min) as vies_temp_min,
+            avg(temp_media - era5_temp_media) as vies_temp_media,
+            avg(umidade_min - era5_umidade_min) as vies_umidade_min
+        from comparacao_diaria c
+        where not exists (
+            select 1 from anos_suspeitos s where s.modelo = c.modelo and s.ano = c.ano
+        )
+        group by modelo, periodo, mes
+        """
+    )
+
+
 def criar_views(con: duckdb.DuckDBPyConnection, caminho: Path | str) -> None:
     """Views do ERA5 e da comparação. Requer as views de `qualidade` e de `metricas`."""
     con.execute(
@@ -255,7 +317,7 @@ def criar_views(con: duckdb.DuckDBPyConnection, caminho: Path | str) -> None:
         """
     )
     # Pares dia a dia: só dias válidos da A312. A diferença é sempre estação − reanálise. O viés
-    # muda de patamar com a troca de coordenadas de 2019, então cada período tem o seu.
+    # muda de patamar em 2020 (QUEBRA_VIES), então cada período tem o seu.
     con.execute(
         f"""
         create or replace view comparacao_diaria as
@@ -269,29 +331,19 @@ def criar_views(con: duckdb.DuckDBPyConnection, caminho: Path | str) -> None:
     )
     con.execute(
         """
-        create or replace view vies_mensal as
-        select modelo, periodo, mes, count(*) as dias,
-            avg(temp_max - era5_temp_max) as vies_temp_max,
-            avg(temp_min - era5_temp_min) as vies_temp_min,
-            avg(temp_media - era5_temp_media) as vies_temp_media,
-            avg(umidade_min - era5_umidade_min) as vies_umidade_min
-        from comparacao_diaria
-        group by modelo, periodo, mes
-        """
-    )
-    con.execute(
-        """
         create or replace view vies_anual as
-        select modelo, ano, count(*) as dias,
+        select modelo, ano, periodo, count(*) as dias,
             avg(temp_max - era5_temp_max) as vies_temp_max,
             avg(temp_min - era5_temp_min) as vies_temp_min,
             avg(umidade_min - era5_umidade_min) as vies_umidade_min
         from comparacao_diaria
-        group by modelo, ano
+        group by modelo, ano, periodo
         """
     )
+    criar_view_anos_suspeitos(con)
+    criar_view_vies_mensal(con)
     # Série da A312 sem buracos: mês válido fica como está; mês inválido vira ERA5 + viés médio
-    # daquele mês do ano no mesmo período (antes ou depois de 2019). Vai do primeiro ao último mês
+    # daquele mês do ano no mesmo período (antes ou depois de QUEBRA_VIES). Vai do primeiro ao último mês
     # da A312 que o ERA5 já cobre por inteiro.
     con.execute(
         f"""
@@ -383,7 +435,7 @@ def validacao(con: duckdb.DuckDBPyConnection) -> list[dict]:
 
 
 def vies_por_periodo(con: duckdb.DuckDBPyConnection, modelo: str = MODELO_PRINCIPAL) -> list[dict]:
-    """Viés médio antes e depois da mudança de coordenadas da A312 (2019)."""
+    """Viés médio antes e depois de QUEBRA_VIES, sem os anos suspeitos."""
     return tabela(
         con,
         f"""
@@ -391,8 +443,9 @@ def vies_por_periodo(con: duckdb.DuckDBPyConnection, modelo: str = MODELO_PRINCI
             avg(temp_max - era5_temp_max) as vies_temp_max,
             avg(temp_min - era5_temp_min) as vies_temp_min,
             avg(umidade_min - era5_umidade_min) as vies_umidade_min
-        from comparacao_diaria
+        from comparacao_diaria c
         where modelo = '{modelo}'
+            and not exists (select 1 from anos_suspeitos s where s.modelo = c.modelo and s.ano = c.ano)
         group by 1 order by 1
         """,
     )
@@ -427,11 +480,17 @@ def tendencias(con: duckdb.DuckDBPyConnection) -> dict[str, dict | None]:
     registrar("inmet_anos_validos_temp_max", inmet, 1)
     registrar("inmet_anos_validos_temp_min", inmet, 2)
 
+    # A série preenchida herda o degrau de QUEBRA_VIES da estação. O ERA5 nos mesmos anos mostra
+    # quanto da tendência dela é clima e quanto é o degrau.
     preenchido = con.execute(
         "select ano, temp_max_media, temp_min_media from anual_preenchido order by ano"
     ).fetchall()
     registrar("preenchido_temp_max", preenchido, 1)
     registrar("preenchido_temp_min", preenchido, 2)
+    anos_preenchido = {r[0] for r in preenchido}
+    era5_preenchido = [r for r in era5 if r[0] in anos_preenchido]
+    registrar("era5_anos_preenchido_temp_max", era5_preenchido, 1)
+    registrar("era5_anos_preenchido_temp_min", era5_preenchido, 2)
     return resultado
 
 
@@ -447,6 +506,13 @@ def exportar(con: duckdb.DuckDBPyConnection, gerado_em: str) -> dict:
         "coordenadas": {"latitude": LATITUDE, "longitude": LONGITUDE},
         "ultimo_dia": str(ultimo_dia) if ultimo_dia else None,
         "mudanca_coordenadas": MUDANCA_COORDENADAS.isoformat(),
+        "quebra_vies": QUEBRA_VIES.isoformat(),
+        "anos_suspeitos": [
+            linha[0]
+            for linha in con.execute(
+                f"select ano from anos_suspeitos where modelo = '{MODELO_PRINCIPAL}' order by ano"
+            ).fetchall()
+        ],
         "validacao": limpar(validacao(con)),
         "vies_mensal": limpar(
             tabela(
@@ -458,7 +524,7 @@ def exportar(con: duckdb.DuckDBPyConnection, gerado_em: str) -> dict:
         "vies_anual": limpar(
             tabela(
                 con,
-                f"select ano, dias, vies_temp_max, vies_temp_min, vies_umidade_min "
+                f"select ano, periodo, dias, vies_temp_max, vies_temp_min, vies_umidade_min "
                 f"from vies_anual where modelo = '{MODELO_PRINCIPAL}' order by ano",
             )
         ),
