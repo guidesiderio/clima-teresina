@@ -50,11 +50,12 @@ flowchart LR
         PQ --> DUCK["DuckDB<br/>qualidade + métricas"]
         DUCK --> QUAL["docs/qualidade.md"]
         DUCK --> JSON["painel/public/dados<br/>metricas.json"]
+        DUCK -- "exportar-neon<br/>(mensal pelo Actions)" --> NEON
     end
 
     subgraph "Coleta contínua"
         GHA["GitHub Actions<br/>cron a cada hora"] --> OWM["OpenWeatherMap<br/>clima atual"]
-        GHA -- "insert idempotente<br/>(cidade + horário observado)" --> NEON[("Neon Postgres<br/>clima_teresina.leituras")]
+        GHA -- "insert idempotente<br/>(cidade + horário observado)" --> NEON[("Neon Postgres<br/>schema clima_teresina")]
     end
 
     subgraph "Painel (Vercel)"
@@ -130,8 +131,19 @@ cd painel
 npm install
 npm run dev                       # http://localhost:5173
 npm test && npm run lint && npm run build
-vercel deploy --prod              # publica (DATABASE_URL configurada com vercel env add)
 ```
+
+O projeto da Vercel está ligado a este repositório com a raiz em `painel/`: cada push na
+`main` publica o painel em produção. A `DATABASE_URL` da função fica nas variáveis da Vercel
+(`vercel env add`). Para publicar à mão, rode `vercel deploy --prod` na raiz do repositório.
+
+### Rotinas automáticas (GitHub Actions)
+
+| Workflow | Quando | O que faz |
+|---|---|---|
+| `ci.yml` | todo push e pull request | lint e testes do Python e do painel |
+| `coleta.yml` | a cada hora (minuto 17) | grava a leitura atual da OpenWeatherMap no Neon |
+| `atualizar-historico.yml` | dia 10 de cada mês | baixa o INMET de novo, recalcula as métricas, exporta as tabelas para o Neon e, se os dados mudaram, faz commit dos agregados (o push republica o painel) |
 
 Testes e lint do Python:
 

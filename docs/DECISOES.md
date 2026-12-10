@@ -67,3 +67,9 @@ Formato: data, decisão, motivo, alternativas consideradas.
 - **Decisão:** `exportar-neon` grava `clima_teresina.diario`, `mensal` e `anual` numa única transação: COPY para uma tabela temporária, `insert ... on conflict do update` na final e `delete` das chaves que sumiram. Toda tabela e coluna recebe `comment on` em português, com as regras de validade.
 - **Motivo:** o `pergunte-aos-dados` gera SQL a partir do esquema; os comentários dizem ao modelo que só dias, meses e anos válidos entram em médias. O upsert mantém a tabela consultável durante a carga e não derruba views ou permissões que outro projeto crie em cima dela (um `drop` + `create` derrubaria). O horário (cerca de 190 mil linhas) fica de fora: o plano pede as tabelas diárias e o Neon gratuito tem 0,5 GB.
 - **Alternativas:** `truncate` + insert (também atômico, mas reescreve tudo a cada carga); exportar o Parquet horário (ocuparia espaço sem uso previsto).
+
+## 2026-12-10 — Atualização mensal do histórico pelo Actions, publicação pelo Git da Vercel
+
+- **Decisão:** `atualizar-historico.yml` roda no dia 10 de cada mês (e sob demanda): `tudo`, `exportar-neon` e, se os agregados mudaram além da data de geração (`git diff -I`), commit com o `GITHUB_TOKEN`. O projeto da Vercel passou a ter a raiz em `painel/` e publica a cada push na `main`, então o commit do robô republica o painel sem token da Vercel no GitHub.
+- **Motivo:** o INMET republica o zip do ano corrente no começo do mês; o download só pega o CSV de Teresina (cerca de 30 MB no total), então refazer tudo do zero no runner leva menos de um minuto e dispensa cache de dados. A integração com o Git já existia, mas os builds falhavam porque a raiz era `.`.
+- **Alternativas:** guardar um token da Vercel como segredo e publicar pelo CLI (mais um segredo para girar); cron anual (o ano corrente ficaria até 11 meses defasado); commit sem checar mudança (um commit vazio de sentido por mês).

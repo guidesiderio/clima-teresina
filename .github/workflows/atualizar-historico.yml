@@ -1,0 +1,46 @@
+name: Atualização do histórico do INMET
+
+# O INMET republica o zip do ano corrente no começo de cada mês (o de 2026 saiu em 2026-12-04
+# com dados até 2026-11-30). No dia 10 o mês anterior já costuma estar publicado.
+on:
+  schedule:
+    - cron: "41 11 10 * *"
+  workflow_dispatch:
+
+concurrency:
+  group: atualizar-historico
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - name: Instala as dependências
+        run: uv sync --frozen --no-dev
+      - name: Baixa o INMET, processa e recalcula as métricas
+        run: uv run --no-sync clima-teresina tudo
+      - name: Exporta as tabelas diárias para o Neon
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: uv run --no-sync clima-teresina exportar-neon
+      - name: Publica os agregados se os dados mudaram
+        run: |
+          # A data de geração muda em toda execução; só ela não justifica um commit.
+          if git diff --quiet -I '"gerado_em"' -I 'Relatório gerado por' -- painel/public/dados docs/qualidade.md; then
+            echo "Nada mudou no histórico."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add painel/public/dados docs/qualidade.md
+          git commit -m "Atualiza o histórico do INMET ($(date -u +%Y-%m-%d))"
+          git push
