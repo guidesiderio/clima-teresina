@@ -1,6 +1,6 @@
 # Qualidade dos dados da estação A312 (Teresina)
 
-Relatório gerado por `uv run clima-teresina qualidade` em 2026-12-09. Não edite à mão: rode o comando de novo.
+Relatório gerado por `uv run clima-teresina qualidade` em 2026-12-10. Não edite à mão: rode o comando de novo.
 
 ## Regras
 
