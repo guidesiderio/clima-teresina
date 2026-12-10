@@ -17,7 +17,7 @@ permissions:
 jobs:
   atualizar:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
@@ -32,6 +32,11 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: uv run --no-sync clima-teresina exportar-neon
+      - name: Baixa a reanálise ERA5 e refaz a comparação
+        # Complemento: se o Open-Meteo falhar ou limitar o IP do runner, o histórico segue sem ela
+        # (o comando não grava o JSON quando o download falha).
+        continue-on-error: true
+        run: uv run --no-sync clima-teresina reanalise
       - name: Publica os agregados se os dados mudaram
         run: |
           # A data de geração muda em toda execução; só ela não justifica um commit.

@@ -1,7 +1,8 @@
 # Clima de Teresina
 
-Histórico horário da estação automática do INMET em Teresina (A312, desde 2004-11-24) somado a
-uma coleta contínua do clima atual pela OpenWeatherMap, para responder uma pergunta simples:
+Histórico horário da estação automática do INMET em Teresina (A312, desde 2004-11-24),
+comparado com a reanálise ERA5 desde 1940 e somado a uma coleta contínua do clima atual pela
+OpenWeatherMap, para responder uma pergunta simples:
 **Teresina está mais quente?**
 
 **Painel publicado:** <https://clima-teresina.vercel.app>
@@ -20,13 +21,19 @@ Teresina está mais quente? Em detalhe:
 
 Resumo de [`docs/analise.md`](docs/analise.md), com dados até 2026-11-30:
 
-- **Há sinais de tardes mais quentes, mas a série ainda não permite cravar.** Descontada a
+- **Na escala de décadas, sim.** Na reanálise ERA5 a média das máximas sobe **+0,29 °C por
+  década desde 1961** (IC 95% de +0,17 a +0,41) e a das mínimas +0,16 °C (+0,06 a +0,26). A
+  normal de 1991–2020 tem máximas 1,1 °C acima da de 1961–1990.
+- **A estação sozinha ainda não permite cravar.** Descontada a
   época do ano, a máxima diária sobe **+0,5 °C por década** desde 2005, com intervalo de 95% de
   −0,3 a +1,3 °C (corrigido pela autocorrelação). As mínimas não mudaram (+0,0 °C por década).
 - **2026 é o ano mais quente da série:** 25 dias com máxima ≥ 40 °C até novembro, mais que o
   dobro do recorde anterior (11 em 2012), e o B-R-O-BRÓ mais quente medido (máxima média de
   38,8 °C).
 - **Outubro é o mês mais quente** em 10 dos 13 anos com o segundo semestre completo.
+- **Desde 2020 a estação mede máximas cerca de 1 °C acima do ERA5**, uma mudança de patamar sem
+  causa documentada; parte do recorde recente pode ser instrumental ou local. A comparação também
+  confirma o problema de sensor de 2008 e 2018.
 - **Só 12 dos 23 anos** têm cobertura suficiente para entrar nas médias anuais; 2025 não tem
   nenhum dado publicado. É o principal limite da análise.
 
@@ -51,6 +58,9 @@ flowchart LR
         DUCK --> QUAL["docs/qualidade.md"]
         DUCK --> JSON["painel/public/dados<br/>metricas.json"]
         DUCK -- "exportar-neon<br/>(mensal pelo Actions)" --> NEON
+        OM["Open-Meteo<br/>ERA5 e ERA5-Land desde 1940"] -- "blocos de 10 anos" --> ERA["data/processed/era5<br/>Parquet diário"]
+        ERA --> DUCK
+        DUCK --> RJSON["painel/public/dados<br/>reanalise.json"]
     end
 
     subgraph "Coleta contínua"
@@ -64,6 +74,7 @@ flowchart LR
     end
 
     JSON --> SPA
+    RJSON --> SPA
     NEON --> API --> SPA
 ```
 
@@ -79,6 +90,10 @@ flowchart LR
 - **Métricas** (`metricas.py`): máximas e mínimas diárias, dias ≥ 40 °C, noites ≥ 25 °C, mês
   mais quente, B-R-O-BRÓ, umidade nos meses secos e tendência por década com intervalo de 95%,
   tudo em SQL no DuckDB. Exporta os agregados (cerca de 100 KB) que o painel lê.
+- **Reanálise** (`reanalise.py`): baixa o ERA5 e o ERA5-Land diários do Open-Meteo (gratuito,
+  sem chave), compara dia a dia com a A312 (viés, REQM, correlação diária e das anomalias
+  mensais), mede o viés de cada ano, preenche os meses inválidos da estação com ERA5 corrigido
+  pelo viés daquele mês e calcula as tendências desde 1961 e 1979.
 - **Coleta** (`coleta.py`, `.github/workflows/coleta.yml`): uma leitura por hora da
   OpenWeatherMap gravada no Neon, com a resposta bruta em `jsonb`.
 - **Painel** (`painel/`): página estática com os agregados do histórico e uma função serverless
@@ -103,7 +118,10 @@ uv run clima-teresina baixar      # baixa só o CSV de Teresina de cada zip anua
 uv run clima-teresina processar   # gera data/processed/horario/ano=AAAA/dados.parquet
 uv run clima-teresina qualidade   # cobertura e valores suspeitos em docs/qualidade.md
 uv run clima-teresina metricas    # agregados do painel em painel/public/dados/metricas.json
+uv run clima-teresina reanalise   # ERA5 desde 1940 (~5 min) e painel/public/dados/reanalise.json
 ```
+
+`reanalise --sem-baixar` refaz só a comparação com o Parquet do ERA5 já baixado.
 
 Os dados ficam em `data/` (fora do git) e são recriados pelos comandos acima.
 
@@ -143,7 +161,7 @@ O projeto da Vercel está ligado a este repositório com a raiz em `painel/`: ca
 |---|---|---|
 | `ci.yml` | todo push e pull request | lint e testes do Python e do painel |
 | `coleta.yml` | a cada hora (minuto 17) | grava a leitura atual da OpenWeatherMap no Neon |
-| `atualizar-historico.yml` | dia 10 de cada mês | baixa o INMET de novo, recalcula as métricas, exporta as tabelas para o Neon e, se os dados mudaram, faz commit dos agregados (o push republica o painel) |
+| `atualizar-historico.yml` | dia 10 de cada mês | baixa o INMET de novo, recalcula as métricas, refaz a comparação com o ERA5, exporta as tabelas para o Neon e, se os dados mudaram, faz commit dos agregados (o push republica o painel) |
 
 Testes e lint do Python:
 
@@ -161,6 +179,10 @@ uv run ruff check . && uv run ruff format --check .
   tempo). O ano entra nas médias, mas deixa a tendência das noites quentes inutilizável.
 - **Trocas de sensor e manutenção** não estão documentadas nos arquivos públicos; saltos de
   nível podem ser instrumentais.
+- **Mudança de patamar desde 2019–2020:** a estação passou a medir máximas cerca de 0,9 °C acima
+  do ERA5, sem causa documentada.
+- **A reanálise não substitui a estação:** grade de 28 km, extremos suavizados (não serve para
+  contar dias de 40 °C) e mínimas mensais mal acompanhadas (r = 0,29 nas anomalias).
 - **Estação dentro da cidade:** parte de qualquer aquecimento pode ser ilha de calor urbana.
 - **A coleta contínua é outra fonte.** A OpenWeatherMap mistura modelo e estações; serve para
   mostrar o presente, não para emendar na série do INMET.

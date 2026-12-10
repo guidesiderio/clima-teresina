@@ -1,20 +1,24 @@
 # Análise: Teresina está mais quente?
 
 Escrita em 2026-12-10 com os dados da estação automática A312 do INMET até 2026-11-30
-(`painel/public/dados/metricas.json`, gerado por `uv run clima-teresina metricas`). Os números
-mudam quando o INMET republica o ano corrente; rode o comando de novo para atualizar.
+(`painel/public/dados/metricas.json`, gerado por `uv run clima-teresina metricas`) e a reanálise
+ERA5 até 2026-12-03 (`reanalise.json`). Os números mudam quando o INMET republica o ano corrente;
+rode os comandos de novo para atualizar.
 
 ## Resposta curta
 
-**Há sinais de tardes mais quentes, mas a série ainda não permite cravar.** Descontada a época do
-ano, a máxima diária sobe **+0,5 °C por década** desde 2005 (anomalias mensais, 180 meses
-válidos). Com a correção de autocorrelação, o intervalo de 95% vai de **−0,3 a +1,3 °C** e ainda
-inclui zero. As mínimas não mudaram (+0,0 °C por década, de −0,4 a +0,5).
+**Na escala de décadas, sim: a reanálise ERA5 mostra as máximas subindo +0,29 °C e as mínimas
++0,16 °C por década desde 1961, as duas significativas.** A estação, sozinha, ainda não permite
+cravar: descontada a época do ano, a máxima diária da A312 sobe **+0,5 °C por década** desde
+2005 (anomalias mensais, 180 meses válidos). Com a correção de autocorrelação, o intervalo de
+95% vai de **−0,3 a +1,3 °C** e ainda inclui zero. As mínimas não mudaram (+0,0 °C por década, de −0,4 a +0,5).
 
 O sinal mais forte é 2026: **25 dias com máxima ≥ 40 °C até novembro**, mais que o dobro do
 recorde anterior (11 em 2012), e o B-R-O-BRÓ mais quente da série (máxima média de setembro a
 dezembro estimada em 38,8 °C, contra 38,4 °C em 2015). Novembro de 2026 ficou 2,3 °C acima da
-máxima normal do mês, o novembro mais quente dos 14 medidos.
+máxima normal do mês, o novembro mais quente dos 14 medidos. A comparação com o ERA5 pede
+cautela com esse recorde: desde 2020 a estação mede máximas cerca de 1 °C acima da reanálise,
+uma mudança de patamar sem causa documentada.
 
 ## Achados por pergunta
 
@@ -31,6 +35,53 @@ A climatologia da estação (média dos meses válidos) mostra o desenho do ano:
 33 °C de fevereiro a junho, subida em agosto e pico em outubro (37,7 °C); mínimas mais baixas em
 agosto (21,1 °C), quando o ar está mais seco, e mais altas em novembro e dezembro (24 °C).
 
+## O que a reanálise ERA5 acrescenta
+
+Comparação com o ERA5 (ECMWF/Copernicus) pela API histórica do Open-Meteo, dados até
+2026-12-03 (`painel/public/dados/reanalise.json`, gerado por `uv run clima-teresina reanalise`).
+
+**No longo prazo, sim, Teresina esquentou.** Na célula do ERA5 que contém a estação, a média
+anual das máximas diárias sobe **+0,29 °C por década desde 1961** (IC 95% de +0,17 a +0,41) e a
+das mínimas **+0,16 °C por década** (+0,06 a +0,26), as duas significativas com a correção de
+autocorrelação. A normal de 1991–2020 tem máximas 1,1 °C e mínimas 0,6 °C acima da de 1961–1990.
+Desde 1979 (era dos satélites, quando o ERA5 é mais confiável) a tendência das máximas é parecida
+(+0,25 °C por década, +0,08 a +0,42). Os anos com a maior média de máximas no ERA5 são 2012, 2016,
+1941, 1958 e 2015.
+
+**Os vinte anos da estação são curtos demais para ver isso.** Nos mesmos 12 anos válidos da A312,
+o próprio ERA5 dá −0,4 °C por década nas máximas, com intervalo de −1,9 a +1,0. Ou seja, a falta
+de significância na estação não é desacordo com a reanálise: é a variação natural entre anos
+dominando uma série curta. Com as lacunas preenchidas pelo ERA5 (20 anos completos, 2006 a
+2025), a tendência das máximas da estação fica em +0,4 °C por década (−0,2 a +1,1), ainda sem
+significância.
+
+**Validação dia a dia (A312 − ERA5, 5.861 dias válidos):**
+
+| Variável | Viés | REQM | r diário | r das anomalias mensais |
+|---|---|---|---|---|
+| Máxima diária | +0,27 °C | 1,30 | 0,88 | 0,66 |
+| Mínima diária | −0,98 °C | 1,65 | 0,55 | 0,29 |
+| Média diária | −0,78 °C | 1,13 | 0,89 | 0,72 |
+| Umidade mínima | −5,9 pontos | 9,1 | 0,89 | 0,63 |
+
+As máximas batem bem; as mínimas, mal: a estação registra noites cerca de 1 °C mais frias que a
+célula de 28 km, e a reanálise erra o desvio mensal das mínimas (r = 0,29). Por isso o
+preenchimento das mínimas é a parte mais fraca da série preenchida. O ERA5-Land (0,1°) foi pior
+nas máximas (viés +0,97 °C) e nas mínimas (r diário 0,34).
+
+**O viés da estação muda de patamar.** Até 2018 a máxima da A312 e a do ERA5 coincidem em média
+(viés 0,00 °C); desde 2019, a estação mede **+0,85 °C** a mais. O salto aparece de fato a partir
+de 2020 (2019 ainda fica em +0,28 °C) e cresce até +1,28 °C em 2026. Coincide com o período em
+que o cadastro do INMET passou a informar outras coordenadas para a A312 (ver `docs/dados.md`),
+mas pode ser também troca de sensor, mudança no entorno ou crescimento da ilha de calor. Em
+qualquer caso, **parte do aquecimento recente medido pela estação, incluindo o recorde de 2026,
+pode ser instrumental ou local**, e não regional.
+
+**2008 e 2018 confirmam a suspeita de sensor.** São os dois únicos anos em que a estação mede
+máximas bem abaixo do ERA5 (−1,28 e −0,79 °C, contra +0,0 a +0,7 nos vizinhos); em 2018 a mínima
+também inverte o sinal (+0,33 °C, contra cerca de −1,2 nos outros anos). O clima regional não
+mostra nada parecido nesses anos.
+
 ## Por que "ainda não dá para cravar"
 
 - **Poucos anos completos.** De 2004 a 2026 só 12 anos passam no critério de cobertura (2008,
@@ -46,7 +97,7 @@ agosto (21,1 °C), quando o ar está mais seco, e mais altas em novembro e dezem
 
 ## Limitações
 
-- **Suspeita de problema de sensor em 2018.** É o ano com a média das máximas mais baixa entre
+- **Problema de sensor em 2018 (confirmado pela reanálise, ver acima).** É o ano com a média das máximas mais baixa entre
   os recentes (32,9 °C), a média das mínimas mais alta (24,2 °C), 124 noites ≥ 25 °C (os outros
   anos ficam entre 1 e 60) e umidade alta nos meses secos. Máxima baixa, mínima alta e umidade
   alta juntas lembram abrigo do sensor sujo ou sensor degradado, não clima. O ano passa nos
@@ -54,6 +105,11 @@ agosto (21,1 °C), quando o ar está mais seco, e mais altas em novembro e dezem
   inutilizável por causa dele. 2008 tem um desenho parecido, mais fraco.
 - **Trocas de sensor e manutenção** não estão documentadas nos arquivos públicos do INMET.
   Saltos de nível podem ser instrumentais.
+- **Mudança de patamar desde 2019–2020.** A estação passou a medir máximas cerca de 0,9 °C
+  acima do ERA5. A causa não está documentada; os anos recentes, incluindo 2026, devem ser lidos
+  com isso em mente.
+- **A reanálise não substitui a estação.** O ERA5 tem grade de 28 km e suaviza os extremos: não
+  serve para contar dias de 40 °C nem noites ≥ 25 °C, e acompanha mal as mínimas mensais.
 - **Estação dentro da cidade.** A A312 fica em área urbana; parte de qualquer aquecimento pode
   ser da cidade crescendo em volta (ilha de calor), não do clima regional.
 - **Série curta para clima.** O normal climatológico usa 30 anos. A estação convencional de
@@ -64,8 +120,6 @@ agosto (21,1 °C), quando o ar está mais seco, e mais altas em novembro e dezem
 
 ## Próximos passos que melhorariam a resposta
 
-- Comparar com a reanálise ERA5 (Open-Meteo) para preencher as lacunas e testar se 2018 é
-  instrumental (extra do plano).
 - Integrar a série da estação convencional, se o Guilherme pedir os dados ao BDMEP.
 - Repetir a análise a cada ano: com 3 a 5 anos a mais, o intervalo das máximas deve estreitar o
   bastante para uma conclusão.

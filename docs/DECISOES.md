@@ -73,3 +73,48 @@ Formato: data, decisão, motivo, alternativas consideradas.
 - **Decisão:** `atualizar-historico.yml` roda no dia 10 de cada mês (e sob demanda): `tudo`, `exportar-neon` e, se os agregados mudaram além da data de geração (`git diff -I`), commit com o `GITHUB_TOKEN`. O projeto da Vercel passou a ter a raiz em `painel/` e publica a cada push na `main`, então o commit do robô republica o painel sem token da Vercel no GitHub.
 - **Motivo:** o INMET republica o zip do ano corrente no começo do mês; o download só pega o CSV de Teresina (cerca de 30 MB no total), então refazer tudo do zero no runner leva cerca de um minuto e dispensa cache de dados. A integração com o Git já existia, mas os builds falhavam porque a raiz era `.`.
 - **Alternativas:** guardar um token da Vercel como segredo e publicar pelo CLI (mais um segredo para girar); cron anual (o ano corrente ficaria até 11 meses defasado); commit sem checar mudança (um commit vazio de sentido por mês).
+
+## 2026-12-10 — Reanálise ERA5 pela API histórica do Open-Meteo, em blocos de 10 anos
+
+- **Decisão:** baixar a série diária do ERA5 e do ERA5-Land desde 1940 para o ponto da A312 pela
+  API histórica do Open-Meteo, com as variáveis já agregadas no fuso de Teresina, em blocos de 10
+  anos civis com 30 s de pausa entre eles e novas tentativas com espera dobrando em 429 e 5xx. O
+  resultado fica num Parquet único (`data/processed/era5/diario.parquet`, fora do git).
+- **Motivo:** é gratuita e sem chave; o plano gratuito conta cada 14 dias × 10 variáveis como uma
+  chamada, e a série inteira (~2.300 chamadas) cabe nos limites por minuto e por dia em uns 5
+  minutos. Pedir os dois modelos juntos custa o mesmo que um.
+- **Alternativas:** o CDS do Copernicus (exige conta e fila, e entrega a grade em NetCDF);
+  NASA POWER (gratuita, mas é MERRA-2, com grade de 0,5°).
+
+## 2026-12-10 — ERA5 como modelo principal; ERA5-Land só na validação
+
+- **Decisão:** o ERA5 (0,25°) é o usado no preenchimento e nas tendências longas; o ERA5-Land
+  (0,1°) aparece só na tabela de validação.
+- **Motivo:** contra a A312 o ERA5 erra menos nas máximas (viés +0,27 °C e REQM 1,30, contra
+  +0,97 e 1,83 do ERA5-Land) e acompanha melhor as mínimas (r diário 0,55 contra 0,34). A grade
+  mais fina do ERA5-Land não ajudou neste ponto.
+- **Alternativas:** a média dos dois (mistura dois vieses diferentes sem ganho claro).
+
+## 2026-12-10 — Preenchimento de meses inválidos com ERA5 + viés mensal do mesmo período
+
+- **Decisão:** na série `mensal_preenchido`, o mês válido da A312 fica como está; o mês inválido
+  vira a média mensal do ERA5 somada ao viés médio (estação − ERA5) daquele mês do ano, calculado
+  separadamente antes e depois de 2019-01-01. A origem de cada mês (`inmet` ou `era5`) fica
+  marcada. Dias de 40 °C e noites ≥ 25 °C **não** são preenchidos.
+- **Motivo:** o viés varia com a estação do ano (a reanálise suaviza mais os extremos no período
+  seco) e muda de patamar no fim da década de 2010, quando o cadastro da A312 passou a informar
+  outras coordenadas. Corrigir por um viés único deslocaria os meses preenchidos. Contagens de
+  extremos não são preenchíveis porque o ERA5 achata as máximas: quase nunca passa de 40 °C.
+- **Alternativas:** regressão linear estação × ERA5 por mês (mais parâmetros para o mesmo
+  ganho, com 10 a 20 pares por mês); preencher dia a dia (o erro diário do ERA5 nas mínimas é
+  grande, r = 0,55).
+
+## 2026-12-10 — Correlação das anomalias mensais como métrica de validação
+
+- **Decisão:** além de viés, REQM e correlação diária, a validação mede a correlação entre as
+  anomalias mensais (mês menos a média daquele mês do ano) da estação e do ERA5, só com meses
+  válidos.
+- **Motivo:** a correlação diária é inflada pelo ciclo anual, que os dois lados acertam
+  trivialmente. Para preencher lacunas o que importa é a reanálise acertar quando um mês foi
+  mais quente ou mais frio que o normal.
+- **Alternativas:** só a correlação diária (enganosamente alta).
