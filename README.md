@@ -22,6 +22,9 @@ Requisitos: Python 3.12 e [uv](https://docs.astral.sh/uv/).
 uv sync
 uv run clima-teresina baixar      # baixa só o CSV de Teresina de cada zip anual do INMET
 uv run clima-teresina processar   # gera data/processed/horario/ano=AAAA/dados.parquet
+uv run clima-teresina qualidade   # cobertura e valores suspeitos em docs/qualidade.md
+uv run clima-teresina metricas    # agregados do painel em data/processed/metricas.json
+uv run clima-teresina tudo        # os quatro passos acima em sequência
 uv run pytest                     # testes
 uv run ruff check . && uv run ruff format --check .
 ```

@@ -58,6 +58,42 @@ def cmd_qualidade(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_metricas(args: argparse.Namespace) -> int:
+    import json
+    from datetime import date
+
+    from clima_teresina import metricas
+    from clima_teresina.qualidade import conectar
+
+    con = conectar(args.pasta_horario)
+    metricas.criar_views(con)
+    dados = metricas.exportar(con, date.today().isoformat())
+    args.saida.parent.mkdir(parents=True, exist_ok=True)
+    args.saida.write_text(json.dumps(dados, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+    print(f"Agregados gravados em {args.saida}\n")
+    print("Tendência por década (IC 95%):")
+    for nome, t in dados["tendencias"].items():
+        if t is None:
+            continue
+        marca = "*" if t["significativa"] else " "
+        print(
+            f" {marca} {nome:28s} {t['inclinacao_por_decada']:+7.2f} "
+            f"[{t['ic95_inferior']:+7.2f}, {t['ic95_superior']:+7.2f}]  n={t['n']}"
+        )
+    print("\n* intervalo de 95% não inclui zero")
+    return 0
+
+
+def cmd_tudo(args: argparse.Namespace) -> int:
+    codigo = cmd_baixar(args)
+    cmd_processar(args)
+    args.saida = args.saida_qualidade
+    cmd_qualidade(args)
+    args.saida = args.saida_metricas
+    cmd_metricas(args)
+    return codigo
+
+
 def construir_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="clima-teresina", description=__doc__)
     parser.add_argument("-v", "--verboso", action="store_true", help="mostra o log detalhado")
@@ -75,11 +111,23 @@ def construir_parser() -> argparse.ArgumentParser:
     qualidade = sub.add_parser("qualidade", help="gera o relatório de qualidade e cobertura")
     qualidade.add_argument("--saida", type=Path, default=Path("docs") / "qualidade.md")
     qualidade.set_defaults(func=cmd_qualidade)
+
+    metricas = sub.add_parser("metricas", help="calcula as métricas e grava os agregados em JSON")
+    metricas.add_argument("--saida", type=Path, default=PASTA_DADOS / "processed" / "metricas.json")
+    metricas.set_defaults(func=cmd_metricas)
+
+    tudo = sub.add_parser("tudo", help="baixar, processar, qualidade e metricas em sequência")
+    tudo.add_argument("--anos", type=_intervalo_anos, help="anos a baixar (padrão: todos)")
+    tudo.add_argument("--saida-qualidade", type=Path, default=Path("docs") / "qualidade.md")
+    tudo.add_argument("--saida-metricas", type=Path, default=PASTA_DADOS / "processed" / "metricas.json")
+    tudo.set_defaults(func=cmd_tudo)
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = construir_parser().parse_args(argv)
+    if hasattr(sys.stdout, "reconfigure"):  # o console do Windows usa cp1252 por padrão
+        sys.stdout.reconfigure(encoding="utf-8")
     logging.basicConfig(
         level=logging.INFO if args.verboso else logging.WARNING,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
