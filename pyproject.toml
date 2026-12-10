@@ -1,0 +1,41 @@
+[project]
+name = "clima-teresina"
+version = "0.1.0"
+description = "Clima de Teresina: histórico horário do INMET (estação A312) mais coleta contínua da OpenWeatherMap"
+authors = [
+    { name = "guidesiderio", email = "guilhermedesiderio23@gmail.com" }
+]
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "duckdb>=2.0.1",
+    "pyarrow>=26.0.1",
+    "requests>=2.34.2",
+    "tzdata>=2026.6",
+]
+
+[project.scripts]
+clima-teresina = "clima_teresina.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.12.9,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+extend-exclude = ["AGENTS.md"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
