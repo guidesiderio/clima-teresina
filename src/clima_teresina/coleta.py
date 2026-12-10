@@ -125,8 +125,12 @@ def buscar_clima_atual(api_key: str, sessao: requests.Session | None = None) -> 
     except requests.RequestException as erro:
         raise ErroColeta(f"falha de rede ao consultar a OpenWeatherMap: {type(erro).__name__}") from None
     if resposta.status_code != 200:
-        raise ErroColeta(f"OpenWeatherMap respondeu {resposta.status_code}: {resposta.text[:200]}")
-    return resposta.json()
+        corpo = resposta.text[:200].replace(api_key, "***")
+        raise ErroColeta(f"OpenWeatherMap respondeu {resposta.status_code}: {corpo}")
+    try:
+        return resposta.json()
+    except ValueError:
+        raise ErroColeta("OpenWeatherMap devolveu um corpo que não é JSON") from None
 
 
 def _epoch(valor: int | None) -> datetime | None:
@@ -198,9 +202,12 @@ def copiar_legado(con) -> int:
     if not existe:
         return 0
     comuns = [c for c in COLUNAS if c not in ("vento_rajada_ms", "chuva_1h_mm", "resposta")]
+    # Colunas obrigatórias aqui e opcionais lá recebem um valor padrão.
+    padroes = {"fonte": f"coalesce(fonte, '{FONTE}')", "extraido_em": "coalesce(extraido_em, observado_em)"}
+    expressoes = [padroes.get(c, c) for c in comuns]
     cursor = con.execute(
         f"insert into {TABELA} ({', '.join(comuns)}) "
-        f"select {', '.join(comuns)} from public.clima_atual "
+        f"select {', '.join(expressoes)} from public.clima_atual "
         "where id_cidade is not null and observado_em is not null and temperatura_c is not null "
         "on conflict (id_cidade, observado_em) do nothing"
     )
@@ -213,9 +220,19 @@ def coletar(database_url: str, api_key: str, sessao: requests.Session | None = N
 
     resposta = buscar_clima_atual(api_key, sessao)
     leitura = normalizar(resposta, datetime.now(UTC))
-    with psycopg.connect(database_url, connect_timeout=30) as con:
-        garantir_schema(con)
-        nova = gravar(con, leitura)
-        legado = copiar_legado(con)
-        total = con.execute(f"select count(*) from {TABELA}").fetchone()[0]
+    try:
+        with psycopg.connect(database_url, connect_timeout=30) as con:
+            garantir_schema(con)
+            nova = gravar(con, leitura)
+            con.commit()  # a leitura da hora fica gravada mesmo se a cópia do legado falhar
+            legado = 0
+            try:
+                with con.transaction():
+                    legado = copiar_legado(con)
+            except psycopg.Error as erro:
+                logger.warning("cópia de public.clima_atual falhou: %s", type(erro).__name__)
+            total = con.execute(f"select count(*) from {TABELA}").fetchone()[0]
+    except psycopg.Error as erro:
+        # A mensagem do psycopg pode citar o host, mas não a senha da URL.
+        raise ErroColeta(f"falha no banco: {type(erro).__name__}: {str(erro).strip()[:300]}") from None
     return {"leitura": leitura, "nova": nova, "legado_copiado": legado, "total": total}

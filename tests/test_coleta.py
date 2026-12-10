@@ -146,3 +146,48 @@ def test_variavel_ausente(monkeypatch):
     monkeypatch.setenv("VAZIA_TESTE", "  ")
     with pytest.raises(coleta.ErroColeta):
         coleta.variavel("VAZIA_TESTE")
+
+
+def test_erro_http_mascara_a_chave_ecoada_no_corpo():
+    class Eco(SessaoFalsa):
+        def get(self, url, params, timeout):
+            r = super().get(url, params, timeout)
+            r.text = f"chave {params['appid']} inválida"
+            return r
+
+    with pytest.raises(coleta.ErroColeta) as erro:
+        coleta.buscar_clima_atual("segredo123", Eco(status=401))
+    assert "segredo123" not in str(erro.value)
+    assert "***" in str(erro.value)
+
+
+def test_corpo_que_nao_e_json():
+    class Quebrada(SessaoFalsa):
+        def get(self, url, params, timeout):
+            r = super().get(url, params, timeout)
+            r.json = lambda: (_ for _ in ()).throw(ValueError("não é JSON"))
+            return r
+
+    with pytest.raises(coleta.ErroColeta):
+        coleta.buscar_clima_atual("chave", Quebrada())
+
+
+def test_copia_do_legado_preenche_obrigatorias():
+    con = ConexaoFalsa(rowcount=4)
+
+    class Existe:
+        def fetchone(self):
+            return (True,)
+
+    chamadas = []
+
+    def execute(sql, params=None):
+        chamadas.append(sql)
+        return Existe() if "to_regclass" in sql else ConexaoFalsa.execute(con, sql, params)
+
+    con.execute = execute
+    assert coleta.copiar_legado(con) == 4
+    sql = chamadas[-1]
+    assert "coalesce(extraido_em, observado_em)" in sql
+    assert "coalesce(fonte, 'openweathermap/weather')" in sql
+    assert "from public.clima_atual" in sql and "update" not in sql.lower()

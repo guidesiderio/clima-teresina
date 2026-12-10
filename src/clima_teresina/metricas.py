@@ -8,6 +8,7 @@ se for válido; um ano só entra nas médias anuais se `ano_valido`, e na contag
 
 from __future__ import annotations
 
+import itertools
 import math
 from dataclasses import asdict, dataclass
 
@@ -49,22 +50,38 @@ class Tendencia:
     r2: float
     x_inicio: float
     x_fim: float
+    autocorrelacao: float = 0.0
+    n_efetivo: float | None = None
 
     @property
     def significativa(self) -> bool:
         """O intervalo de 95% não inclui zero."""
         return self.ic95_inferior > 0 or self.ic95_superior < 0
 
+    def valor_em(self, x: float) -> float:
+        return self.intercepto + self.inclinacao_por_decada / 10 * x
+
     def como_dict(self) -> dict:
-        return asdict(self) | {"significativa": self.significativa}
+        # As pontas da reta vão prontas: com inclinação e intercepto arredondados no JSON, a
+        # reta recalculada no painel sairia deslocada (o intercepto fica perto de x = 0).
+        return asdict(self) | {
+            "significativa": self.significativa,
+            "y_inicio": self.valor_em(self.x_inicio),
+            "y_fim": self.valor_em(self.x_fim),
+        }
 
 
 def regressao_linear(xs: list[float], ys: list[float]) -> Tendencia | None:
     """Mínimos quadrados com IC de 95% para a inclinação (x em anos, resultado por década).
 
+    Os resíduos de séries climáticas são autocorrelacionados (um mês quente puxa o seguinte), o
+    que deixa o IC ingênuo estreito demais. Com autocorrelação de defasagem 1 positiva (r) nos
+    resíduos, o erro padrão é inflado pelo tamanho efetivo da amostra n(1 − r)/(1 + r) e os
+    graus de liberdade caem junto (Santer et al., 2000).
+
     Devolve None com menos de 3 pontos (não há graus de liberdade para o erro).
     """
-    pares = [(x, y) for x, y in zip(xs, ys, strict=True) if x is not None and y is not None]
+    pares = sorted((x, y) for x, y in zip(xs, ys, strict=True) if x is not None and y is not None)
     n = len(pares)
     if n < 3:
         return None
@@ -79,8 +96,15 @@ def regressao_linear(xs: list[float], ys: list[float]) -> Tendencia | None:
     residuos = [y - (intercepto + inclinacao * x) for x, y in pares]
     sqr = sum(r * r for r in residuos)
     sqt = sum((y - media_y) ** 2 for _, y in pares)
+    r1 = sum(a * b for a, b in itertools.pairwise(residuos)) / sqr if sqr > 1e-12 else 0.0
     erro_padrao = math.sqrt(sqr / (n - 2) / sxx)
-    margem = t_975(n - 2) * erro_padrao
+    n_efetivo = None
+    graus = n - 2
+    if r1 > 0:
+        n_efetivo = max(3.0, n * (1 - r1) / (1 + r1))
+        graus = max(1, math.floor(n_efetivo - 2))
+        erro_padrao *= math.sqrt((n - 2) / (n_efetivo - 2))
+    margem = t_975(graus) * erro_padrao
     return Tendencia(
         n=n,
         inclinacao_por_decada=inclinacao * 10,
@@ -88,8 +112,10 @@ def regressao_linear(xs: list[float], ys: list[float]) -> Tendencia | None:
         ic95_superior=(inclinacao + margem) * 10,
         intercepto=intercepto,
         r2=1 - sqr / sqt if sqt else 1.0,
-        x_inicio=min(x for x, _ in pares),
-        x_fim=max(x for x, _ in pares),
+        x_inicio=pares[0][0],
+        x_fim=pares[-1][0],
+        autocorrelacao=r1,
+        n_efetivo=n_efetivo,
     )
 
 
@@ -106,7 +132,7 @@ def criar_views(con: duckdb.DuckDBPyConnection) -> None:
     con.execute(
         f"""
         create or replace view mensal as
-        select m.ano, m.mes, m.mes_valido, m.dias_validos,
+        select m.ano, m.mes, m.mes_valido, m.dias_validos, m.dias_no_mes,
             avg(d.temp_max) as temp_max_media,
             avg(d.temp_min) as temp_min_media,
             avg(d.temp_media) as temp_media,
@@ -117,7 +143,7 @@ def criar_views(con: duckdb.DuckDBPyConnection) -> None:
             avg(d.umidade_min) as umidade_min_media,
             min(d.umidade_min) as umidade_min_absoluta
         from cobertura_mensal m left join diario_valido d using (ano, mes)
-        group by m.ano, m.mes, m.mes_valido, m.dias_validos
+        group by m.ano, m.mes, m.mes_valido, m.dias_validos, m.dias_no_mes
         """
     )
     con.execute(
@@ -137,6 +163,7 @@ def criar_views(con: duckdb.DuckDBPyConnection) -> None:
         select m.ano, m.mes, m.ano + (m.mes - 0.5) / 12 as ano_decimal,
             m.temp_max_media - c.temp_max_media as anomalia_temp_max,
             m.temp_min_media - c.temp_min_media as anomalia_temp_min,
+            m.temp_media - c.temp_media as anomalia_temp_media,
             m.umidade_min_media - c.umidade_min_media as anomalia_umidade_min
         from mensal m join climatologia_mensal c using (mes)
         where m.mes_valido
@@ -145,17 +172,44 @@ def criar_views(con: duckdb.DuckDBPyConnection) -> None:
     con.execute(
         f"""
         create or replace view anual as
-        with base as (
+        with extremos as (
             select c.ano, c.ano_valido, c.pico_calor_valido, c.dias_validos,
-                avg(d.temp_max) as temp_max_media,
-                avg(d.temp_min) as temp_min_media,
-                avg(d.temp_media) as temp_media,
                 max(d.temp_max) as temp_max_absoluta,
-                min(d.temp_min) as temp_min_absoluta,
-                count(*) filter (where d.temp_max >= {LIMIAR_DIA_MUITO_QUENTE}) as dias_40,
-                count(*) filter (where d.temp_min >= {LIMIAR_NOITE_QUENTE}) as noites_quentes
+                min(d.temp_min) as temp_min_absoluta
             from cobertura_anual c left join diario_valido d using (ano)
             group by all
+        ),
+        contagens as (
+            -- Contagens de meses válidos são escaladas pela cobertura do mês (um mês com 25 de
+            -- 30 dias vale 30/25 do que contou); meses inválidos entram com a contagem bruta.
+            select ano,
+                sum(case when mes_valido then dias_40 * dias_no_mes / dias_validos else dias_40 end)
+                    as dias_40,
+                sum(case when mes_valido then noites_quentes * dias_no_mes / dias_validos
+                    else noites_quentes end) as noites_quentes
+            from mensal group by ano
+        ),
+        medias as (
+            -- Mesma ideia dos períodos: climatologia anual + anomalia média dos meses válidos,
+            -- para que faltar um mês chuvoso (mais frio) não esquente o ano.
+            select a.ano,
+                any_value(c.temp_max) + avg(a.anomalia_temp_max) as temp_max_media,
+                any_value(c.temp_min) + avg(a.anomalia_temp_min) as temp_min_media,
+                any_value(c.temp_media) + avg(a.anomalia_temp_media) as temp_media
+            from anomalias_mensais a
+            cross join (
+                select avg(temp_max_media) as temp_max, avg(temp_min_media) as temp_min,
+                    avg(temp_media) as temp_media
+                from climatologia_mensal
+            ) c
+            group by a.ano
+        ),
+        base as (
+            select e.*, md.temp_max_media, md.temp_min_media, md.temp_media,
+                round(ct.dias_40)::int as dias_40, round(ct.noites_quentes)::int as noites_quentes
+            from extremos e
+            left join medias md using (ano)
+            left join contagens ct using (ano)
         ),
         clima_periodos as (
             select

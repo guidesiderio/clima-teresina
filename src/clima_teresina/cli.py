@@ -10,6 +10,8 @@ from pathlib import Path
 PASTA_DADOS = Path("data")
 PASTA_CSV = PASTA_DADOS / "raw" / "inmet"
 PASTA_HORARIO = PASTA_DADOS / "processed" / "horario"
+# Agregados pequenos (~100 KB) versionados com o painel, que os lê como arquivo estático.
+SAIDA_METRICAS = Path("painel") / "public" / "dados" / "metricas.json"
 
 
 def _intervalo_anos(texto: str) -> list[int]:
@@ -137,7 +139,7 @@ def construir_parser() -> argparse.ArgumentParser:
     qualidade.set_defaults(func=cmd_qualidade)
 
     metricas = sub.add_parser("metricas", help="calcula as métricas e grava os agregados em JSON")
-    metricas.add_argument("--saida", type=Path, default=PASTA_DADOS / "processed" / "metricas.json")
+    metricas.add_argument("--saida", type=Path, default=SAIDA_METRICAS)
     metricas.set_defaults(func=cmd_metricas)
 
     coletar = sub.add_parser("coletar", help="grava o clima atual da OpenWeatherMap no Neon")
@@ -146,7 +148,7 @@ def construir_parser() -> argparse.ArgumentParser:
     tudo = sub.add_parser("tudo", help="baixar, processar, qualidade e metricas em sequência")
     tudo.add_argument("--anos", type=_intervalo_anos, help="anos a baixar (padrão: todos)")
     tudo.add_argument("--saida-qualidade", type=Path, default=Path("docs") / "qualidade.md")
-    tudo.add_argument("--saida-metricas", type=Path, default=PASTA_DADOS / "processed" / "metricas.json")
+    tudo.add_argument("--saida-metricas", type=Path, default=SAIDA_METRICAS)
     tudo.set_defaults(func=cmd_tudo)
     return parser
 

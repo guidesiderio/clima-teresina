@@ -38,9 +38,26 @@ Formato: data, decisão, motivo, alternativas consideradas.
 - **Motivo:** dezembro é cerca de 1,6 °C mais frio que setembro a novembro, e julho é 12 pontos de umidade mais úmido que setembro. Com a média simples, anos sem dezembro (2008, 2009, 2021, 2026) saíam mais quentes só pela falta do mês frio. Em 2024, com 6 meses válidos, o "mês mais quente" saía janeiro.
 - **Alternativas:** exigir os 4 meses (perderia 4 dos 14 anos); preencher com reanálise (fica para o extra do ERA5).
 
-## 2026-12-10 — Tendência por regressão linear simples, com ressalva
+## 2026-12-10 — Tendência por regressão linear com correção de autocorrelação
 
-- **Decisão:** tendência por década com mínimos quadrados e IC de 95% pela t de Student, sobre as séries anuais (só anos válidos) e sobre as anomalias mensais. Sem dependência de SciPy/statsmodels: a fórmula é curta e está testada contra contas feitas à mão.
-- **Motivo:** é o que o plano pede e é fácil de explicar no painel. A série anual tem só 12 a 14 anos, então os intervalos são largos.
-- **Ressalva:** as anomalias mensais são autocorrelacionadas (um mês quente puxa o seguinte), então o IC da regressão mensal é otimista; o painel e a análise tratam esse resultado como indício, não como prova.
-- **Alternativas:** Mann-Kendall com inclinação de Sen (mais robusto a outliers, mas mais difícil de explicar); correção de autocorrelação por tamanho efetivo de amostra (pode entrar depois).
+- **Decisão:** tendência por década com mínimos quadrados e IC de 95% pela t de Student, sobre as séries anuais (só anos válidos) e sobre as anomalias mensais. Quando os resíduos têm autocorrelação de defasagem 1 positiva (r), o erro padrão é inflado pelo tamanho efetivo da amostra n(1 − r)/(1 + r) e os graus de liberdade caem junto (Santer et al., 2000). Sem SciPy/statsmodels: a fórmula é curta e está testada contra contas feitas à mão.
+- **Motivo:** a revisão mediu r = 0,74 nas anomalias mensais; sem a correção, a tendência das máximas (+0,50 °C/década) parecia significativa ([+0,20; +0,80]) e o painel diria "sim" com mais certeza do que os dados permitem. Corrigido, o intervalo vai de −0,28 a +1,28. Nas séries anuais com lacunas (2010, 2011, 2014 e 2020 fora), r é calculado entre anos válidos consecutivos, uma aproximação.
+- **Consequência:** com 12 a 14 anos válidos nenhuma tendência é significativa a 95%. O painel mostra a estimativa, o intervalo e diz que ainda não dá para cravar.
+- **Alternativas:** Mann-Kendall com inclinação de Sen (mais robusto a outliers, mais difícil de explicar); IC ingênuo com ressalva em texto (enganaria quem lê só o número).
+
+## 2026-12-10 — Médias anuais por anomalia e contagens escaladas pela cobertura
+
+- **Decisão:** a média anual das máximas, mínimas e médias é a climatologia anual somada à anomalia média dos meses válidos do ano. As contagens (dias ≥ 40 °C, noites ≥ 25 °C) somam, para cada mês válido, a contagem × dias do mês ÷ dias válidos; meses inválidos entram com a contagem bruta.
+- **Motivo:** um ano válido pode ter até 2 meses inválidos, quase sempre da estação chuvosa (mais fria); a média direta dos dias esquentava 2012, 2013, 2019 e 2022 em 0,2 a 0,3 °C. E um ano com 20% de dias faltando contava menos dias quentes só por falta de dados.
+- **Alternativas:** exigir 12 meses válidos (sobrariam 5 anos); preencher com reanálise.
+
+## 2026-12-10 — Coleta: commit da leitura antes da cópia do legado
+
+- **Decisão:** a leitura da hora é gravada e confirmada antes de copiar `public.clima_atual`; a cópia roda num savepoint e, se falhar, só gera um aviso. Erros do banco e da API viram `ErroColeta` com mensagem curta, e a chave é mascarada se a API a ecoar.
+- **Motivo:** apontado na revisão: uma linha com nulo no legado desfaria a leitura nova toda hora.
+
+## 2026-12-10 — Coleta no GitHub Actions a cada hora, no minuto 17
+
+- **Decisão:** workflow `coleta.yml` com `cron: "17 * * * *"` e `workflow_dispatch`, segredos `DATABASE_URL` e `OPENWEATHER_API_KEY`, tabela `clima_teresina.leituras` com chave `(id_cidade, observado_em)` e a resposta bruta em `jsonb`. A consulta usa latitude e longitude (forma recomendada pela API).
+- **Motivo:** o início da hora é o horário mais congestionado do agendador do GitHub. A chave pelo horário da observação torna a carga idempotente: se a API ainda devolver a mesma observação, nada é duplicado. O repositório é privado, então cada execução gasta 1 minuto da cota gratuita de 2.000 por mês (cerca de 720 por mês só com a coleta).
+- **Alternativas:** Vercel Cron (plano gratuito só permite execução diária); manter o Airflow no PC (o motivo da parada do projeto anterior).
