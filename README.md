@@ -113,6 +113,13 @@ Coleta contínua (precisa de `.env` com `DATABASE_URL` e `OPENWEATHER_API_KEY`; 
 uv run clima-teresina coletar     # grava a leitura atual em clima_teresina.leituras
 ```
 
+Tabelas diária, mensal e anual do histórico no Neon (schema `clima_teresina`, usadas pelo
+projeto `pergunte-aos-dados`; cada tabela e coluna tem comentário em português):
+
+```bash
+uv run clima-teresina exportar-neon   # diario, mensal e anual; idempotente
+```
+
 No GitHub Actions os mesmos valores ficam como segredos do repositório
 (`gh secret set DATABASE_URL` e `gh secret set OPENWEATHER_API_KEY`).
 

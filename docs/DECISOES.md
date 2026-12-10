@@ -61,3 +61,9 @@ Formato: data, decisão, motivo, alternativas consideradas.
 - **Decisão:** workflow `coleta.yml` com `cron: "17 * * * *"` e `workflow_dispatch`, segredos `DATABASE_URL` e `OPENWEATHER_API_KEY`, tabela `clima_teresina.leituras` com chave `(id_cidade, observado_em)` e a resposta bruta em `jsonb`. A consulta usa latitude e longitude (forma recomendada pela API).
 - **Motivo:** o início da hora é o horário mais congestionado do agendador do GitHub. A chave pelo horário da observação torna a carga idempotente: se a API ainda devolver a mesma observação, nada é duplicado. O repositório é privado, então cada execução gasta 1 minuto da cota gratuita de 2.000 por mês (cerca de 720 por mês só com a coleta).
 - **Alternativas:** Vercel Cron (plano gratuito só permite execução diária); manter o Airflow no PC (o motivo da parada do projeto anterior).
+
+## 2026-12-10 — Exportação para o Neon por COPY + upsert, com comentários em português
+
+- **Decisão:** `exportar-neon` grava `clima_teresina.diario`, `mensal` e `anual` numa única transação: COPY para uma tabela temporária, `insert ... on conflict do update` na final e `delete` das chaves que sumiram. Toda tabela e coluna recebe `comment on` em português, com as regras de validade.
+- **Motivo:** o `pergunte-aos-dados` gera SQL a partir do esquema; os comentários dizem ao modelo que só dias, meses e anos válidos entram em médias. O upsert mantém a tabela consultável durante a carga e não derruba views ou permissões que outro projeto crie em cima dela (um `drop` + `create` derrubaria). O horário (cerca de 190 mil linhas) fica de fora: o plano pede as tabelas diárias e o Neon gratuito tem 0,5 GB.
+- **Alternativas:** `truncate` + insert (também atômico, mas reescreve tudo a cada carga); exportar o Parquet horário (ocuparia espaço sem uso previsto).

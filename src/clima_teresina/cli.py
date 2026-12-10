@@ -110,6 +110,23 @@ def cmd_coletar(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_exportar_neon(args: argparse.Namespace) -> int:
+    from clima_teresina import coleta, exportar_neon, metricas
+    from clima_teresina.qualidade import conectar
+
+    coleta.carregar_env()
+    con = conectar(args.pasta_horario)
+    metricas.criar_views(con)
+    try:
+        totais = exportar_neon.exportar(con, coleta.variavel("DATABASE_URL"))
+    except (coleta.ErroColeta, exportar_neon.ErroExportacao) as erro:
+        print(f"Erro na exportação: {erro}", file=sys.stderr)
+        return 1
+    for nome, total in totais.items():
+        print(f"{coleta.SCHEMA}.{nome}: {total} linhas")
+    return 0
+
+
 def cmd_tudo(args: argparse.Namespace) -> int:
     codigo = cmd_baixar(args)
     cmd_processar(args)
@@ -144,6 +161,11 @@ def construir_parser() -> argparse.ArgumentParser:
 
     coletar = sub.add_parser("coletar", help="grava o clima atual da OpenWeatherMap no Neon")
     coletar.set_defaults(func=cmd_coletar)
+
+    exportar = sub.add_parser(
+        "exportar-neon", help="grava as tabelas diária, mensal e anual no Neon (schema clima_teresina)"
+    )
+    exportar.set_defaults(func=cmd_exportar_neon)
 
     tudo = sub.add_parser("tudo", help="baixar, processar, qualidade e metricas em sequência")
     tudo.add_argument("--anos", type=_intervalo_anos, help="anos a baixar (padrão: todos)")

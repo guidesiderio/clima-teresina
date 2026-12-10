@@ -37,7 +37,7 @@ Python 3.12 + uv, DuckDB + Parquet para o histórico, Postgres (Neon) para a col
 
 - [ ] Atualização automática do histórico do INMET uma vez por ano/mês pelo Actions.
 - [ ] Comparar com reanálise (ERA5 via Open-Meteo Historical API, gratuita e sem chave) para preencher lacunas e validar.
-- [ ] Exportar as tabelas diárias para o Neon (schema `clima_teresina`) para o projeto pergunte-aos-dados.
+- [x] Exportar as tabelas diárias para o Neon (schema `clima_teresina`) para o projeto pergunte-aos-dados.
 
 ## Melhorias futuras
 
