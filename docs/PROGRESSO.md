@@ -2,6 +2,31 @@
 
 Entradas mais recentes no topo.
 
+## 2026-12-10 07:00 — sessão 2: fechamento do núcleo e extras
+
+**Retomada.** A sessão anterior (2026-12-09 a 2026-12-10 02:30) fez os itens 1 a 7 do núcleo e o
+deploy, mas parou antes de atualizar o plano e o diário: ficaram sem commit só `docs/analise.md`
+e o `.gitignore` do painel (com `.vercel`), ambos completos e commitados nesta sessão.
+
+Resumo do que a sessão anterior entregou (ver o histórico do git): ingestão do INMET por HTTP
+Range com idempotência pelo CRC-32, parser com mapeamento por nome de coluna, Parquet por ano,
+regras de qualidade e cobertura (`docs/qualidade.md`), métricas no DuckDB com tendência corrigida
+pela autocorrelação, coleta horária OpenWeatherMap → Neon no GitHub Actions, painel Vite + React
+em <https://clima-teresina.vercel.app> com a função `/api/recentes`.
+
+**Feito nesta sessão:**
+
+- README completo (pergunta, resultados, arquitetura em Mermaid, como rodar, rotinas, limitações).
+- Extra: `exportar-neon` grava `clima_teresina.diario`, `mensal` e `anual` no Neon com
+  comentários em português para o `pergunte-aos-dados` (8.043 dias, 265 meses, 23 anos).
+- Extra: `atualizar-historico.yml`, todo dia 10, refaz o histórico, exporta para o Neon e faz
+  commit dos agregados só se os dados mudaram. Rodado duas vezes à mão com sucesso.
+- O projeto da Vercel já estava ligado ao GitHub, mas os builds de push falhavam (raiz `.`); a
+  raiz passou a ser `painel/` e cada push na `main` publica o painel. O link local `.vercel` foi
+  para a raiz do repositório.
+- Corrigido o arredondamento dos agregados, que variava na última casa entre o Windows e o runner
+  (médias exatamente em x,xx5 com ruído de ponto flutuante) e geraria commits à toa todo mês.
+
 ## 2026-12-09 — criação
 
 Repositório criado pela fábrica de projetos com o plano inicial. Nenhum código ainda.
