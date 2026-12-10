@@ -12,3 +12,4 @@ dist/
 data/
 *.duckdb
 *.duckdb.wal
+.claude/worktrees/
