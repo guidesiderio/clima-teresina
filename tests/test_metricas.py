@@ -186,3 +186,24 @@ def test_contagem_escalada_pela_cobertura(con_dias):
             dias[date(2023, 10, d)] = (41.0, 23.0)
     con = con_dias(dias)
     assert tabela(con, "select dias_40 from anual")[0]["dias_40"] == 6
+
+
+@pytest.mark.parametrize(
+    ("valor", "esperado"),
+    [
+        (21.225, 21.23),
+        (21.224999999999998, 21.23),
+        (21.225000000000001, 21.23),
+        (32.875, 32.88),
+        (-0.125, -0.13),
+        (36.52, 36.52),
+    ],
+)
+def test_arredondar_ignora_o_ruido_do_ultimo_bit(valor, esperado):
+    assert metricas._arredondar(valor) == esperado
+
+
+def test_arredondar_preserva_o_que_nao_e_numero_finito():
+    assert metricas._arredondar(None) is None
+    assert metricas._arredondar(7) == 7
+    assert math.isnan(metricas._arredondar(float("nan")))
