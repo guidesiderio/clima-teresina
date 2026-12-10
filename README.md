@@ -4,29 +4,148 @@ Histórico horário da estação automática do INMET em Teresina (A312, desde 2
 uma coleta contínua do clima atual pela OpenWeatherMap, para responder uma pergunta simples:
 **Teresina está mais quente?**
 
-Projeto em construção. O plano está em [`docs/PLANO.md`](docs/PLANO.md) e o diário em
-[`docs/PROGRESSO.md`](docs/PROGRESSO.md).
+**Painel publicado:** <https://clima-teresina.vercel.app>
+
+## A pergunta
+
+Teresina está mais quente? Em detalhe:
+
+- Quantos dias por ano a máxima passa de 40 °C?
+- As noites esfriam menos (mínimas subindo, noites com mínima ≥ 25 °C)?
+- Qual o mês mais quente de cada ano?
+- Como o B-R-O-BRÓ (setembro a dezembro) mudou?
+- Como está a umidade mínima nos meses secos (julho a outubro)?
+
+## Resultados principais
+
+Resumo de [`docs/analise.md`](docs/analise.md), com dados até 2026-11-30:
+
+- **Há sinais de tardes mais quentes, mas a série ainda não permite cravar.** Descontada a
+  época do ano, a máxima diária sobe **+0,5 °C por década** desde 2005, com intervalo de 95% de
+  −0,3 a +1,3 °C (corrigido pela autocorrelação). As mínimas não mudaram (+0,0 °C por década).
+- **2026 é o ano mais quente da série:** 25 dias com máxima ≥ 40 °C até novembro, mais que o
+  dobro do recorde anterior (11 em 2012), e o B-R-O-BRÓ mais quente medido (máxima média de
+  38,8 °C).
+- **Outubro é o mês mais quente** em 10 dos 13 anos com o segundo semestre completo.
+- **Só 12 dos 23 anos** têm cobertura suficiente para entrar nas médias anuais; 2025 não tem
+  nenhum dado publicado. É o principal limite da análise.
 
 ## Relação com o `pipeline_weather`
 
 Este repositório continua o [`pipeline_weather`](https://github.com/guidesiderio/pipeline_weather),
 que coletava o clima atual de Teresina na OpenWeatherMap com Airflow rodando no PC e gravava no
-Neon. A coleta parou em 2026-09-18 porque dependia do computador ligado. Aqui a coleta passa a
-rodar no GitHub Actions, e o histórico do INMET dá o contexto de duas décadas que faltava.
+Neon. A coleta parou em 2026-09-18 porque dependia do computador ligado. Aqui a coleta roda no
+GitHub Actions, e o histórico do INMET dá o contexto de duas décadas que faltava. As 4 leituras
+antigas de `public.clima_atual` são copiadas para o schema deste projeto (a tabela original não
+é alterada).
 
-## Como rodar
+## Arquitetura
 
-Requisitos: Python 3.12 e [uv](https://docs.astral.sh/uv/).
+```mermaid
+flowchart LR
+    subgraph Histórico
+        INMET["Portal do INMET<br/>zips anuais (todas as estações)"]
+        INMET -- "HTTP Range:<br/>só o CSV da A312" --> CSV["data/raw/inmet<br/>CSV por ano"]
+        CSV -- "parser<br/>(layouts, -9999, UTC → local)" --> PQ["data/processed/horario<br/>Parquet por ano"]
+        PQ --> DUCK["DuckDB<br/>qualidade + métricas"]
+        DUCK --> QUAL["docs/qualidade.md"]
+        DUCK --> JSON["painel/public/dados<br/>metricas.json"]
+    end
+
+    subgraph "Coleta contínua"
+        GHA["GitHub Actions<br/>cron a cada hora"] --> OWM["OpenWeatherMap<br/>clima atual"]
+        GHA -- "insert idempotente<br/>(cidade + horário observado)" --> NEON[("Neon Postgres<br/>clima_teresina.leituras")]
+    end
+
+    subgraph "Painel (Vercel)"
+        SPA["Vite + React + TS"]
+        API["Função /api/recentes"]
+    end
+
+    JSON --> SPA
+    NEON --> API --> SPA
+```
+
+- **Ingestão** (`src/clima_teresina/inmet.py`, `remoto.py`): abre cada zip anual do INMET pela
+  rede e baixa só o diretório central e o CSV de Teresina (cerca de 1,5 MB por ano em vez de
+  100 MB). Um ano só é baixado de novo quando o CRC-32 do arquivo muda.
+- **Parser** (`parser.py`, `processar.py`): reconhece as colunas pelo nome (o layout mudou em
+  2019), trata `-9999` e vazios como nulos, converte o decimal com vírgula e o horário UTC para
+  `America/Fortaleza`, e grava um Parquet por ano.
+- **Qualidade** (`qualidade.py`): faixas físicas, saltos impossíveis e pluviômetro parado viram
+  nulos na view; a cobertura define dias, meses e anos válidos. Relatório em
+  [`docs/qualidade.md`](docs/qualidade.md).
+- **Métricas** (`metricas.py`): máximas e mínimas diárias, dias ≥ 40 °C, noites ≥ 25 °C, mês
+  mais quente, B-R-O-BRÓ, umidade nos meses secos e tendência por década com intervalo de 95%,
+  tudo em SQL no DuckDB. Exporta os agregados (cerca de 100 KB) que o painel lê.
+- **Coleta** (`coleta.py`, `.github/workflows/coleta.yml`): uma leitura por hora da
+  OpenWeatherMap gravada no Neon, com a resposta bruta em `jsonb`.
+- **Painel** (`painel/`): página estática com os agregados do histórico e uma função serverless
+  que lê as últimas 72 horas da coleta no Neon (a URL do banco fica só no servidor).
+
+As decisões técnicas, com motivo e alternativas, estão em [`docs/DECISOES.md`](docs/DECISOES.md);
+o formato dos arquivos do INMET em [`docs/dados.md`](docs/dados.md).
+
+## Como rodar do zero
+
+Requisitos: Python 3.12, [uv](https://docs.astral.sh/uv/) e Node 24 (para o painel).
 
 ```bash
 uv sync
+uv run clima-teresina tudo        # baixar + processar + qualidade + metricas
+```
+
+Ou passo a passo:
+
+```bash
 uv run clima-teresina baixar      # baixa só o CSV de Teresina de cada zip anual do INMET
 uv run clima-teresina processar   # gera data/processed/horario/ano=AAAA/dados.parquet
 uv run clima-teresina qualidade   # cobertura e valores suspeitos em docs/qualidade.md
-uv run clima-teresina metricas    # agregados do painel em data/processed/metricas.json
-uv run clima-teresina tudo        # os quatro passos acima em sequência
-uv run pytest                     # testes
-uv run ruff check . && uv run ruff format --check .
+uv run clima-teresina metricas    # agregados do painel em painel/public/dados/metricas.json
 ```
 
 Os dados ficam em `data/` (fora do git) e são recriados pelos comandos acima.
+
+Coleta contínua (precisa de `.env` com `DATABASE_URL` e `OPENWEATHER_API_KEY`; veja
+`.env.exemplo`):
+
+```bash
+uv run clima-teresina coletar     # grava a leitura atual em clima_teresina.leituras
+```
+
+No GitHub Actions os mesmos valores ficam como segredos do repositório
+(`gh secret set DATABASE_URL` e `gh secret set OPENWEATHER_API_KEY`).
+
+Painel:
+
+```bash
+cd painel
+npm install
+npm run dev                       # http://localhost:5173
+npm test && npm run lint && npm run build
+vercel deploy --prod              # publica (DATABASE_URL configurada com vercel env add)
+```
+
+Testes e lint do Python:
+
+```bash
+uv run pytest
+uv run ruff check . && uv run ruff format --check .
+```
+
+## Limitações
+
+- **Série curta e com buracos.** A A312 começa no fim de 2004 e só 12 anos passam no critério de
+  cobertura; 2025 não tem dados, 2020 e 2024 perderam noites inteiras. Com tão poucos anos o
+  intervalo das tendências é largo.
+- **Possível problema de sensor em 2018** (máximas baixas, mínimas e umidade altas ao mesmo
+  tempo). O ano entra nas médias, mas deixa a tendência das noites quentes inutilizável.
+- **Trocas de sensor e manutenção** não estão documentadas nos arquivos públicos; saltos de
+  nível podem ser instrumentais.
+- **Estação dentro da cidade:** parte de qualquer aquecimento pode ser ilha de calor urbana.
+- **A coleta contínua é outra fonte.** A OpenWeatherMap mistura modelo e estações; serve para
+  mostrar o presente, não para emendar na série do INMET.
+- **A estação convencional (82578)**, com dados desde os anos 1960, depende de um pedido ao
+  BDMEP (ver [`PENDENCIAS-PARA-VOCE.md`](PENDENCIAS-PARA-VOCE.md)).
+
+Detalhes e números em [`docs/analise.md`](docs/analise.md).

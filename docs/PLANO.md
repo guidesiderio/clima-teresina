@@ -23,15 +23,15 @@ Python 3.12 + uv, DuckDB + Parquet para o histórico, Postgres (Neon) para a col
 
 ## Tarefas (núcleo)
 
-- [ ] Estrutura do repositório (uv, ruff, pytest, CI), README inicial explicando a relação com o pipeline_weather.
-- [ ] Primeiro passo da ideia: baixar um ano do INMET, abrir o CSV de Teresina no DuckDB e documentar o formato em `docs/dados.md`.
-- [ ] Ingestão histórica: download idempotente de todos os anos, extração só de Teresina, parser robusto (cabeçalho, -9999 e vazios como nulos, decimal com vírgula, mudanças de layout entre anos, UTC → America/Fortaleza), Parquet particionado por ano; testes com trechos reais como fixture.
-- [ ] Qualidade dos dados: cobertura por ano (horas faltantes), valores impossíveis, relatório em `docs/qualidade.md`; as métricas anuais só usam anos com cobertura suficiente (limite documentado).
-- [ ] Métricas no DuckDB: máxima e mínima diárias, dias ≥ 40 °C por ano, noites quentes (mínima ≥ 25 °C), mês mais quente de cada ano, tendência por década (regressão simples com intervalo), umidade mínima nos meses secos; testes.
-- [ ] Coleta contínua: coletor OpenWeatherMap → Neon com carga idempotente (chave em cidade + horário observado), workflow do GitHub Actions a cada hora com os segredos configurados; rode o workflow uma vez manualmente (`gh workflow run`) e confirme a linha no Neon.
-- [ ] Painel: "Teresina está mais quente?" com a resposta direta no topo, gráficos de série histórica, dias acima de 40 °C por ano, mapa de calor ano × mês, comparação do mês atual com a média histórica, leituras recentes da coleta contínua.
-- [ ] Deploy na Vercel; URL no README.
-- [ ] README completo com diagrama Mermaid e `docs/analise.md` com os achados e as limitações (troca de sensores, falhas de cobertura, estação dentro da cidade).
+- [x] Estrutura do repositório (uv, ruff, pytest, CI), README inicial explicando a relação com o pipeline_weather.
+- [x] Primeiro passo da ideia: baixar um ano do INMET, abrir o CSV de Teresina no DuckDB e documentar o formato em `docs/dados.md`.
+- [x] Ingestão histórica: download idempotente de todos os anos, extração só de Teresina, parser robusto (cabeçalho, -9999 e vazios como nulos, decimal com vírgula, mudanças de layout entre anos, UTC → America/Fortaleza), Parquet particionado por ano; testes com trechos reais como fixture.
+- [x] Qualidade dos dados: cobertura por ano (horas faltantes), valores impossíveis, relatório em `docs/qualidade.md`; as métricas anuais só usam anos com cobertura suficiente (limite documentado).
+- [x] Métricas no DuckDB: máxima e mínima diárias, dias ≥ 40 °C por ano, noites quentes (mínima ≥ 25 °C), mês mais quente de cada ano, tendência por década (regressão simples com intervalo), umidade mínima nos meses secos; testes.
+- [x] Coleta contínua: coletor OpenWeatherMap → Neon com carga idempotente (chave em cidade + horário observado), workflow do GitHub Actions a cada hora com os segredos configurados; rode o workflow uma vez manualmente (`gh workflow run`) e confirme a linha no Neon.
+- [x] Painel: "Teresina está mais quente?" com a resposta direta no topo, gráficos de série histórica, dias acima de 40 °C por ano, mapa de calor ano × mês, comparação do mês atual com a média histórica, leituras recentes da coleta contínua.
+- [x] Deploy na Vercel; URL no README.
+- [x] README completo com diagrama Mermaid e `docs/analise.md` com os achados e as limitações (troca de sensores, falhas de cobertura, estação dentro da cidade).
 
 ## Extras
 
