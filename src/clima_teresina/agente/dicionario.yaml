@@ -1,0 +1,175 @@
+# Dicionário único de dados consultado pelo agente texto → SQL.
+# Vale tanto para a fonte `local` (DuckDB em data/processed/agente.duckdb) quanto para a
+# fonte `neon` (schema `clima_teresina` no Postgres do Neon). A tabela `leituras` só existe
+# na fonte `neon` e é ignorada na geração do esquema da fonte `local`.
+# As descrições de `diario`, `mensal` e `anual` acompanham `exportar_neon.TABELAS`.
+# `ocultas` lista colunas técnicas que ficam fora do prompt.
+
+fonte: clima_teresina
+descricao: >-
+  Clima de Teresina (PI) medido pela estação automática A312 do INMET, resumido por dia,
+  mês e ano desde 2004-11-24, no horário local (America/Fortaleza, UTC-3).
+
+descricao_por_fonte:
+  local: >-
+    Banco DuckDB local com o histórico da estação A312 do INMET (tabelas diario, mensal e
+    anual). A tabela leituras (coleta recente da OpenWeatherMap) só existe na fonte neon.
+  neon: >-
+    Banco PostgreSQL (Neon, schema clima_teresina) com duas origens: (1) o histórico da
+    estação automática A312 do INMET (tabelas diario, mensal e anual); (2) a coleta horária
+    do clima atual na OpenWeatherMap (tabela leituras), que cresce continuamente.
+
+observacoes:
+  - "Para médias e contagens por dia use só dias com dia_valido = true; para comparar meses use só mes_valido = true; médias anuais só existem quando ano_valido = true (nas outras linhas de anual elas são nulas)."
+  - "Anos com ano_valido = true: 2008, 2009, 2012, 2013, 2015 a 2019, 2021, 2022 e 2023. 2025 não tem dias válidos; 2026 tem dias válidos de vários meses, mas pode estar incompleto."
+  - "Perguntas sobre um mês: use mensal (já resumida com os dias válidos). Perguntas sobre dias específicos ou recortes que mensal não tem (como chuva): use diario."
+  - "'Dia de 40 graus' = temp_max >= 40. Em mensal e anual a contagem já está em dias_40."
+  - "'Mês mais quente' (ou ano mais quente) sem outra indicação = maior temp_media, não a média das máximas. 'Dia mais quente' = maior temp_max."
+  - "Convenções fixas: dia chuvoso (ou 'dia de chuva') = chuva_mm >= 1; dia sem chuva = chuva_mm < 1. Não troque por > 0."
+  - "B-R-O-BRÓ é o período quente e seco de setembro a dezembro; o período chuvoso vai de janeiro a maio."
+
+observacoes_por_fonte:
+  local:
+    - "Banco DuckDB: use extract(year from ...), date_trunc e round(x, 1)."
+    - "A tabela leituras (clima atual da OpenWeatherMap) só existe na fonte neon; na fonte local não há leituras recentes. Se a pergunta pedir o clima de 'agora' ou a 'última leitura', chame responder com encontrou_resposta=false explicando que esses dados ficam na fonte neon."
+  neon:
+    - "A tabela leituras (só existe na fonte neon) é a coleta recente (OpenWeatherMap, de hora em hora quando o coletor roda; pode ter buracos). 'Agora', 'última leitura', 'mais recente' = a linha com o maior observado_em. Ela não se mistura com o histórico do INMET: são fontes diferentes."
+    - "Em leituras, temperatura_min_c e temperatura_max_c são a variação entre estações da cidade no momento da leitura, não a mínima e a máxima do dia."
+    - "Tipos real (float4) guardam casas decimais imprecisas: arredonde na saída com round(valor::numeric, 1)."
+    - "Banco PostgreSQL: use extract(year from ...), date_trunc, ::date e round(x::numeric, 1); não existem funções exclusivas do DuckDB."
+    - "Data de uma leitura no horário de Teresina: observado_em::date (a sessão já está no fuso America/Fortaleza)."
+
+observacoes_v2:
+  - "Use só os nomes de tabela e coluna presentes no esquema abaixo."
+  - "Perguntas sobre outras cidades, previsão do tempo ou períodos fora dos dados não têm resposta: chame responder com encontrou_resposta=false sem rodar SQL."
+
+verificacao_v2: >-
+  Antes de chamar `responder`, confira em uma frase: (a) filtrei dia_valido, mes_valido ou
+  ano_valido quando calculei média, ranking ou contagem? (b) usei as convenções das
+  observações (dia de chuva = chuva_mm >= 1, mês mais quente = maior temp_media)? (c) o SQL
+  que vou citar é exatamente o que rodou sem erro?
+
+verificacao_v2_por_fonte:
+  neon: >-
+    Antes de chamar `responder`, confira em uma frase: (a) filtrei dia_valido, mes_valido ou
+    ano_valido quando calculei média, ranking ou contagem? (b) a pergunta é sobre a coleta
+    recente (leituras) ou sobre o histórico do INMET (diario, mensal, anual), e usei a tabela
+    certa? (c) o SQL que vou citar é exatamente o que rodou sem erro?
+
+exemplos_v2_por_fonte:
+  local:
+    - pergunta: Qual foi a temperatura máxima média de março de 2016?
+      sql: |-
+        SELECT round(temp_max_media, 1) AS temp_max_media
+        FROM mensal
+        WHERE ano = 2016 AND mes = 3 AND mes_valido
+      resposta: "A média das máximas de março de 2016 foi de X °C."
+    - pergunta: Quantos dias de chuva teve em março de 2016?
+      sql: |-
+        SELECT count(*) AS dias_chuvosos
+        FROM diario
+        WHERE ano = 2016 AND mes = 3 AND dia_valido AND chuva_mm >= 1
+      resposta: "Março de 2016 teve N dias de chuva (dias válidos com 1 mm ou mais)."
+  neon:
+    - pergunta: Qual foi a temperatura máxima média de março de 2016?
+      sql: |-
+        SELECT round(temp_max_media::numeric, 1) AS temp_max_media
+        FROM mensal
+        WHERE ano = 2016 AND mes = 3 AND mes_valido
+      resposta: "A média das máximas de março de 2016 foi de X °C."
+    - pergunta: Qual era a umidade na última leitura?
+      sql: |-
+        SELECT observado_em, umidade_pct
+        FROM leituras
+        ORDER BY observado_em DESC
+        LIMIT 1
+      resposta: "Na leitura mais recente (<data e hora>), a umidade era de X %."
+
+tabelas:
+  diario:
+    descricao: >-
+      Resumo diário da estação A312 do INMET, desde 2004-11-24. Uma linha por dia com pelo
+      menos uma hora medida. Use só dias com dia_valido = true para médias e contagens. O dia
+      vai das 00h às 24h no horário de Teresina.
+    colunas:
+      dia: Data local (Teresina).
+      ano: Ano da data.
+      mes: Mês da data (1 a 12).
+      horas_com_temperatura: Horas do dia com temperatura medida (0 a 24).
+      temp_max: Temperatura máxima do dia, em °C.
+      temp_min: Temperatura mínima do dia, em °C.
+      temp_media: Média das temperaturas horárias do dia, em °C.
+      umidade_min: Umidade relativa mínima do dia, em %.
+      umidade_media: Média da umidade relativa horária do dia, em %.
+      chuva_mm: Chuva acumulada no dia, em mm (nula se o pluviômetro falhou).
+      dia_valido: "Dia com cobertura suficiente: 20 horas medidas ou mais, incluindo madrugada e tarde."
+      mes_valido: O mês deste dia tem 80% ou mais dos dias válidos.
+
+  mensal:
+    descricao: >-
+      Resumo mensal da estação A312, calculado só com os dias válidos. Compare meses apenas
+      quando mes_valido = true.
+    colunas:
+      ano: Ano.
+      mes: Mês (1 a 12).
+      mes_valido: Mês com 80% ou mais dos dias válidos.
+      dias_validos: Dias válidos no mês.
+      dias_no_mes: Número de dias do mês no calendário.
+      temp_max_media: Média das máximas diárias, em °C.
+      temp_min_media: Média das mínimas diárias, em °C.
+      temp_media: Média das temperaturas médias diárias, em °C.
+      temp_max_absoluta: Maior máxima diária do mês, em °C.
+      temp_min_absoluta: Menor mínima diária do mês, em °C.
+      dias_40: Dias válidos com máxima de 40 °C ou mais.
+      noites_quentes: Dias válidos com mínima de 25 °C ou mais.
+      umidade_min_media: Média das umidades mínimas diárias, em %.
+      umidade_min_absoluta: Menor umidade relativa do mês, em %.
+
+  anual:
+    descricao: >-
+      Resumo anual da estação A312. Médias anuais só existem quando ano_valido = true;
+      dias_40 só quando pico_calor_valido = true. As médias combinam a climatologia com a
+      anomalia dos meses válidos, e as contagens são escaladas pela cobertura de cada mês.
+      B-R-O-BRÓ é o período quente e seco de setembro a dezembro.
+    colunas:
+      ano: Ano.
+      ano_valido: Ano com 12 meses presentes, 80% dos dias e 10 meses válidos.
+      pico_calor_valido: Setembro, outubro e novembro válidos.
+      dias_validos: Dias válidos no ano.
+      temp_max_media: Média anual das máximas diárias, em °C.
+      temp_min_media: Média anual das mínimas diárias, em °C.
+      temp_media: Temperatura média anual, em °C.
+      temp_max_absoluta: Maior máxima diária do ano, em °C.
+      temp_min_absoluta: Menor mínima diária do ano, em °C.
+      dias_40: Dias com máxima de 40 °C ou mais no ano.
+      noites_quentes: Noites com mínima de 25 °C ou mais no ano.
+      brobro_temp_max: Média das máximas de setembro a dezembro (B-R-O-BRÓ), em °C.
+      brobro_temp_min: Média das mínimas de setembro a dezembro, em °C.
+      seco_umidade_min_media: Média da umidade mínima diária de julho a outubro, em %.
+      seco_umidade_min_absoluta: Menor umidade relativa de julho a outubro, em %.
+
+  leituras:
+    fontes: [neon]
+    descricao: >-
+      Clima atual de Teresina na OpenWeatherMap (só existe na fonte neon), uma linha por
+      leitura coletada de hora em hora pelo GitHub Actions; o coletor pode ficar dias parado.
+      Chave: observado_em.
+    ocultas: [id_cidade, cidade, pais, latitude, longitude, fonte, extraido_em, carregado_em, resposta]
+    colunas:
+      observado_em: Momento da observação informado pela API (timestamp com fuso; mostrado no horário de Teresina).
+      temperatura_c: Temperatura do ar no momento, em °C.
+      sensacao_termica_c: Sensação térmica, em °C.
+      temperatura_min_c: Menor temperatura entre as estações da cidade no momento (não é a mínima do dia), em °C.
+      temperatura_max_c: Maior temperatura entre as estações da cidade no momento (não é a máxima do dia), em °C.
+      umidade_pct: Umidade relativa do ar, em %.
+      pressao_hpa: Pressão atmosférica ao nível do mar, em hPa.
+      vento_velocidade_ms: Velocidade do vento, em m/s.
+      vento_direcao_graus: Direção de onde vem o vento, em graus (0 = norte, 90 = leste).
+      vento_rajada_ms: Rajada de vento, em m/s (nula quando a API não informa).
+      nebulosidade_pct: Cobertura de nuvens, em %.
+      visibilidade_m: Visibilidade, em metros (máximo 10000).
+      chuva_1h_mm: Chuva na última hora, em mm (nula quando a API não informa chuva).
+      condicao: "Grupo da condição em inglês, como a API devolve (ex.: 'Clear', 'Clouds', 'Rain')."
+      descricao: "Descrição da condição em português (ex.: 'céu limpo', 'nublado', 'algumas nuvens')."
+      nascer_do_sol: Horário do nascer do sol no dia da leitura.
+      por_do_sol: Horário do pôr do sol no dia da leitura.

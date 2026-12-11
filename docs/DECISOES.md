@@ -2,6 +2,12 @@
 
 Formato: data, decisão, motivo, alternativas consideradas.
 
+## 2026-12-11 — Agente lê um DuckDB materializado com as mesmas tabelas do Neon
+
+- **Decisão:** `preparar-agente` grava `data/processed/agente.duckdb` com `diario`, `mensal` e `anual` gerados pelos SELECTs de `exportar_neon.TABELAS`; o agente abre esse arquivo em modo somente leitura. Um único `dicionario.yaml` descreve as duas fontes, com `leituras` marcada como só do Neon e as dicas de SQL separadas por banco.
+- **Motivo:** o executor seguro do agente bloqueia leitura de arquivos externos (`read_parquet`, `read_csv`), então não pode montar as views sobre o Parquet na hora. Com as mesmas tabelas nas duas fontes, o dicionário e a avaliação servem para ambas.
+- **Alternativas:** views sobre o Parquet (exigiria liberar acesso a arquivos no executor); manter o banco antigo do pergunte-aos-dados com `clima_horario` e `clima_diario` (duplicava o download e o tratamento do INMET).
+
 ## 2026-12-09 — Baixar só o CSV de Teresina lendo o zip por HTTP Range
 
 - **Decisão:** abrir os zips anuais do INMET remotamente (`ArquivoHttp`) e baixar apenas o diretório central e o membro da A312.

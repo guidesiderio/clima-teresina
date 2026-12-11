@@ -1,2 +1,2 @@
-CONCLUIDO
-Painel publicado em https://clima-teresina.vercel.app com INMET A312, ERA5 e coleta OpenWeatherMap no Neon; atualização mensal automática.
+EM_ANDAMENTO
+Painel no ar (https://clima-teresina.vercel.app). Agente texto → SQL trazido para cá (CLI); faltam interface e avaliação do agente e a estação convencional.

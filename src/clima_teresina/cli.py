@@ -14,6 +14,7 @@ PASTA_HORARIO = PASTA_DADOS / "processed" / "horario"
 SAIDA_METRICAS = Path("painel") / "public" / "dados" / "metricas.json"
 ARQUIVO_ERA5 = PASTA_DADOS / "processed" / "era5" / "diario.parquet"
 SAIDA_REANALISE = Path("painel") / "public" / "dados" / "reanalise.json"
+BANCO_AGENTE = PASTA_DADOS / "processed" / "agente.duckdb"
 
 
 def _intervalo_anos(texto: str) -> list[int]:
@@ -182,6 +183,64 @@ def cmd_reanalise(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_preparar_agente(args: argparse.Namespace) -> int:
+    from clima_teresina.agente.fontes import preparar_banco
+
+    try:
+        totais = preparar_banco(args.pasta_horario, args.banco)
+    except FileNotFoundError as erro:
+        print(f"Erro ao preparar banco do agente: {erro}", file=sys.stderr)
+        return 1
+    for nome, total in totais.items():
+        print(f"{nome}: {total} linhas")
+    print(f"Banco gravado em {args.banco}")
+    return 0
+
+
+def cmd_perguntar(args: argparse.Namespace) -> int:
+    from clima_teresina import coleta
+    from clima_teresina.agente.agente import Agente, resposta_em_json
+    from clima_teresina.agente.fontes import criar_executor
+    from clima_teresina.agente.llm import ClienteOpenAI
+
+    coleta.carregar_env()
+    try:
+        executor = criar_executor(args.fonte, args.banco)
+        cliente = ClienteOpenAI(modelo=args.modelo)
+    except (FileNotFoundError, RuntimeError, ValueError) as erro:
+        print(f"Erro: {erro}", file=sys.stderr)
+        return 1
+
+    agente = Agente(
+        cliente,
+        executor,
+        estrategia=args.estrategia,
+        versao=args.versao,
+        fonte=args.fonte,
+    )
+    try:
+        r = agente.perguntar(args.pergunta)
+    finally:
+        if hasattr(executor, "fechar"):
+            executor.fechar()
+    if args.json:
+        print(resposta_em_json(r))
+        return 0 if r.interrompido is None else 1
+    print(r.resposta)
+    if r.sql:
+        print("\nSQL usado:\n" + r.sql)
+    if r.resultado is not None:
+        print("\n" + r.resultado.como_texto(max_linhas=20))
+    print(
+        f"\n[{r.modelo}: {r.chamadas_modelo} chamadas, {r.erros_sql} erros de SQL, "
+        f"{r.tokens_entrada + r.tokens_saida} tokens, US$ {r.custo_usd:.4f}, {r.segundos:.1f} s]"
+    )
+    if r.interrompido:
+        print(f"Interrompido: {r.interrompido}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def cmd_tudo(args: argparse.Namespace) -> int:
     codigo = cmd_baixar(args)
     cmd_processar(args)
@@ -232,6 +291,25 @@ def construir_parser() -> argparse.ArgumentParser:
     )
     reanalise.set_defaults(func=cmd_reanalise)
 
+    preparar_agente = sub.add_parser(
+        "preparar-agente",
+        help="monta o banco DuckDB local (diario, mensal e anual) consultado pelo agente",
+    )
+    preparar_agente.add_argument("--banco", type=Path, default=BANCO_AGENTE)
+    preparar_agente.set_defaults(func=cmd_preparar_agente)
+
+    perguntar = sub.add_parser("perguntar", help="faz uma pergunta em português ao agente texto → SQL")
+    perguntar.add_argument("pergunta", help="pergunta em português sobre o clima de Teresina")
+    perguntar.add_argument("--fonte", default="local", choices=("local", "neon"))
+    perguntar.add_argument("--modelo", default="gpt-5-mini", choices=("gpt-5-mini", "gpt-5-nano"))
+    perguntar.add_argument("--banco", type=Path, default=None, help="arquivo DuckDB da fonte local")
+    perguntar.add_argument(
+        "--estrategia", default="esquema_no_prompt", choices=("esquema_no_prompt", "ferramentas")
+    )
+    perguntar.add_argument("--versao", default="v2", choices=("v1", "v2"), help="versão do prompt")
+    perguntar.add_argument("--json", action="store_true", help="saída em JSON")
+    perguntar.set_defaults(func=cmd_perguntar)
+
     tudo = sub.add_parser("tudo", help="baixar, processar, qualidade e metricas em sequência")
     tudo.add_argument("--anos", type=_intervalo_anos, help="anos a baixar (padrão: todos)")
     tudo.add_argument("--saida-qualidade", type=Path, default=Path("docs") / "qualidade.md")
@@ -244,6 +322,8 @@ def main(argv: list[str] | None = None) -> int:
     args = construir_parser().parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):  # o console do Windows usa cp1252 por padrão
         sys.stdout.reconfigure(encoding="utf-8")
+    if hasattr(sys.stderr, "reconfigure"):
+        sys.stderr.reconfigure(encoding="utf-8")
     logging.basicConfig(
         level=logging.INFO if args.verboso else logging.WARNING,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",

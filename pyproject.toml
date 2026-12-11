@@ -9,8 +9,10 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "duckdb>=2.0.1",
+    "openai>=3.66.0",
     "psycopg[binary]>=3.3.10",
     "pyarrow>=26.0.1",
+    "pyyaml>=6.0.4",
     "requests>=2.34.2",
     "tzdata>=2026.6",
 ]
@@ -41,3 +43,6 @@ ignore = ["RUF001", "RUF002", "RUF003"]
 testpaths = ["tests"]
 addopts = "-q"
 pythonpath = ["tests"]
+markers = [
+    "neon: testes de integração somente leitura contra o Neon real",
+]

@@ -2,6 +2,16 @@
 
 Entradas mais recentes no topo.
 
+## 2026-12-11 — PRO-21: agente texto → SQL trazido do pergunte-aos-dados
+
+Implementado com o Antigravity (`gemini-4-neon-high`), 0 rodada(s) de correção; revisão, docs e publicação pelo Claude.
+
+- Subpacote `src/clima_teresina/agente/`: laço do agente (prompts v1 e v2, estratégias esquema no prompt e ferramentas), cliente da OpenAI (só `gpt-5-mini`/`gpt-5-nano`, teto de 2500 tokens de saída), executores DuckDB e Postgres somente leitura e um dicionário único.
+- `clima-teresina preparar-agente` monta `data/processed/agente.duckdb` com os mesmos SELECTs de `exportar_neon.TABELAS`; `clima-teresina perguntar` consulta a fonte `local` (padrão) ou `neon`.
+- Fonte justiça, preparo do INMET duplicado, avaliação e Streamlit ficaram de fora.
+- Conferido: "Qual foi o mês mais quente de 2019?" → novembro, 30,0 °C, com o SQL (US$ 0,002); pergunta sobre a última leitura no Neon; 329 testes + 4 de integração com o Neon passando.
+- A definição de pronto ganhou o item do agente; `STATUS` voltou para `EM_ANDAMENTO`.
+
 ## 2026-12-10 20:40 — fechamento da fábrica
 
 A fábrica de projetos foi encerrada a pedido do Guilherme. O supervisor tinha parado às 17:50 com sessões cortadas pelo limite de uso; o trabalho que ficou sem commit foi conferido (testes e lint passando) e commitado na sessão de fechamento. Não há mais sessões automáticas.
