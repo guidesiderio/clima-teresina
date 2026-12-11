@@ -2,6 +2,17 @@
 
 Entradas mais recentes no topo.
 
+## 2026-12-11 — PRO-23: avaliação do agente na base unificada
+
+Implementado com o Antigravity (`gemini-4-neon-high`), 0 rodada(s) de correção pelo Antigravity. O Claude revisou e corrigiu o `NULLS LAST` dos SQLs de referência e o `--help` no Windows, rodou as avaliações e escreveu os resultados.
+
+- `src/clima_teresina/agente/avaliacao/` (perguntas, referências, rodada com teto, resumo) e os subcomandos `avaliar`, `referencias`, `resumo` e `recorrigir`.
+- `avaliacao/perguntas.yaml`: 53 perguntas (42 do clima + 12 do Neon, sem justiça e sem duplicatas), adaptadas a `diario`/`mensal`/`anual`/`leituras` e à série 2004–2026. As 4 perguntas por hora foram trocadas ou viraram `sem_resposta`; 3 dependem de `leituras` (`fonte: neon`).
+- Rodadas reais na fonte `neon`, prompt v2: `gpt-5-mini` 99% (2 rodadas), `gpt-5-nano` 92% (3 rodadas). Gasto de US$ 0,2855 do teto de US$ 0,30.
+- **A OpenAI aposentou o `gpt-5-mini` e o `gpt-5-nano` durante a 3ª rodada do mini** (404 "deprecated"). A rodada foi para `avaliacao/resultados/invalidas/`. Com o Guilherme, ficou decidido fechar a PRO-23 com esses números e abrir uma tarefa para trocar de modelo, sem refazer a avaliação por enquanto. Até essa troca, o agente, a CLI e a interface não respondem.
+- Gabarito revisado depois da primeira correção (c21, n08: anos incompletos; c23: interpretação "mês mais quente já registrado"); antes dela, 97% e 87%.
+- Histórico do pergunte-aos-dados em `avaliacao/historico/` e `docs/ANALISE-DE-ERROS.md`, marcado como medido na base antiga.
+
 ## 2026-12-11 — PRO-22: interface local do agente (Streamlit)
 
 Implementado com o Antigravity (`gemini-4-neon-high`), 0 rodada(s) de correção; revisão, docs e publicação pelo Claude.

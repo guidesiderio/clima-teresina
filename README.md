@@ -237,6 +237,75 @@ esquema com ferramentas em vez de recebê-lo no prompt) e `--versao v1` (prompt 
 Rodar com `uv run --env-file .env streamlit run streamlit_app.py` garante que `OPENAI_API_KEY`,
 `DATABASE_URL` e eventuais ajustes de teto no `.env` sejam carregados antes da abertura do app.
 
+## Avaliação do agente
+
+O conjunto de avaliação em [`avaliacao/perguntas.yaml`](avaliacao/perguntas.yaml) tem 53 perguntas
+em oito categorias (`agregacao`, `filtro_data`, `comparacao`, `ranking`, `ambigua`, `sem_resposta`,
+`multi_passo` e `lacunas`): 50 valem para as duas fontes (`local` e `neon`) e 3 (`fonte: neon`)
+dependem da tabela `leituras` da coleta contínua.
+
+- **Acurácia de execução:** compara os valores devolvidos pelo `SELECT` final do agente com o
+  resultado do SQL de referência (ou alternativas aceitas em perguntas ambíguas), aceitando colunas
+  extras e tolerância numérica de 0,05. Nas perguntas `sem_resposta`, acerta quando o agente indica
+  que não há dados (`encontrou_resposta=false`).
+- **Gabarito:** as respostas da base histórica são calculadas pelo próprio banco local; na fonte
+  `neon` (ao vivo, porque `leituras` muda a cada hora), o gabarito é recalculado antes de cada
+  rodada e o valor esperado daquele momento fica salvo junto do resultado.
+- **Teto de gasto:** `--teto` limita o gasto total em dólares somando todas as repetições (padrão
+  `US$ 0.15`); ao atingir o limite, novas perguntas são puladas e o relatório é gravado com o que
+  foi avaliado.
+
+Comandos:
+
+```bash
+uv run clima-teresina referencias --fonte local --verificar            # confere o gabarito local
+uv run clima-teresina avaliar --modelo gpt-5-mini --repeticoes 3 --teto 0.15
+uv run clima-teresina avaliar --fonte local --modelo gpt-5-nano --teto 0.10
+uv run clima-teresina resumo --saida avaliacao/resultados/RESUMO.md    # agrupa rodadas em Markdown
+```
+
+Resultados na base unificada (A312 2004–2026 + coleta recente no Neon), medidos em 2026-12-11 na
+fonte `neon` com o prompt v2 ([resumo completo](avaliacao/resultados/RESUMO.md)):
+
+| Modelo | Rodadas | Acurácia (mín.–máx.) | Custo por rodada | Latência mediana |
+|---|---|---|---|---|
+| `gpt-5-mini` | 2 | **99%** (98%–100%) | US$ 0,082 | 6,6 s |
+| `gpt-5-nano` | 3 | **92%** (89%–94%) | US$ 0,024 | 6,0 s |
+
+Acurácia por categoria (todas as rodadas):
+
+| Categoria | `gpt-5-mini` | `gpt-5-nano` |
+|---|---|---|
+| agregacao | 100% | 96% |
+| ambigua | 88% | 92% |
+| comparacao | 100% | 90% |
+| filtro_data | 100% | 100% |
+| lacunas | 100% | 56% |
+| multi_passo | 100% | 88% |
+| ranking | 100% | 95% |
+| sem_resposta | 100% | 94% |
+
+- **Custo real:** US$ 0,2855 de um teto de US$ 0,30 (nano US$ 0,0717 em 3 rodadas; mini
+  US$ 0,2138, incluindo a rodada perdida).
+- **Os dois modelos foram aposentados durante a medição.** No meio da 3ª rodada do mini, a OpenAI
+  passou a responder 404 ("deprecated") para o `gpt-5-mini` e o `gpt-5-nano`. Essa rodada ficou em
+  [`avaliacao/resultados/invalidas/`](avaliacao/resultados/invalidas/), fora da tabela; por isso o
+  mini tem 2 rodadas. A troca para os modelos que os substituem é outra tarefa.
+- **Erros que sobraram:** o nano cai na armadilha de lacunas (c42: ordena o ano pela média das
+  máximas em vez da média, 1/3; c41 e c43, 2/3), às vezes não chega a um SQL final (c35, 0/3) e
+  erra comparações e agregações isoladas. O mini errou uma vez (c26, terminou sem SQL).
+- **Gabarito revisado depois da primeira correção:** em c21 e n08 a referência contava anos
+  incompletos (2026) e os modelos, seguindo a convenção do dicionário, filtravam `ano_valido`. Em
+  c23 ("qual o mês mais quente?") "o mês mais quente já registrado" passou a ser aceito como
+  interpretação. As duas leituras agora valem. Antes dessa revisão, as mesmas rodadas davam 97%
+  (mini) e 87% (nano). Na fonte `neon`, o SQL de referência precisou de `NULLS LAST`: o Postgres põe
+  os nulos primeiro em `ORDER BY ... DESC` (2005, sem chuva medida, virava o ano mais chuvoso).
+
+Histórico de avaliações na base antiga (medido no projeto `pergunte-aos-dados`, A312 2015–2024 e
+Neon em 2026-12-11; não comparável diretamente com a base unificada): resumos em
+[`avaliacao/historico/`](avaliacao/historico/) e análise de erros em
+[`docs/ANALISE-DE-ERROS.md`](docs/ANALISE-DE-ERROS.md).
+
 ## Limitações
 
 - **Série curta e com buracos.** A A312 começa no fim de 2004 e só 12 anos passam no critério de

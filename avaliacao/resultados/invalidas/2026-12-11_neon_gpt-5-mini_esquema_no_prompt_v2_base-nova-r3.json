@@ -1,0 +1,1419 @@
+{
+  "modelo": "gpt-5-mini",
+  "estrategia": "esquema_no_prompt",
+  "data": "2026-12-11 14:08",
+  "resultados": [
+    {
+      "id": "c01",
+      "categoria": "agregacao",
+      "pergunta": "Qual foi o mês mais quente de 2019 em Teresina?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "O mês mais quente de 2019 em Teresina foi novembro, com temperatura média de 30,0 °C.",
+      "sql": "SELECT mes,\n  CASE mes WHEN 1 THEN 'janeiro' WHEN 2 THEN 'fevereiro' WHEN 3 THEN 'março' WHEN 4 THEN 'abril' WHEN 5 THEN 'maio' WHEN 6 THEN 'junho' WHEN 7 THEN 'julho' WHEN 8 THEN 'agosto' WHEN 9 THEN 'setembro' WHEN 10 THEN 'outubro' WHEN 11 THEN 'novembro' WHEN 12 THEN 'dezembro' END AS mes_nome,\n  round(temp_media::numeric, 1) AS temp_media_c\nFROM mensal\nWHERE ano = 2019 AND mes_valido AND temp_media IS NOT NULL\nORDER BY temp_media DESC\nLIMIT 1;",
+      "resultado": [
+        [
+          11,
+          "novembro",
+          30.0
+        ]
+      ],
+      "esperado": [
+        [
+          11
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 8058,
+      "tokens_saida": 814,
+      "custo_usd": 0.0018857000000000001,
+      "segundos": 7.6986169000010705,
+      "interrompido": null
+    },
+    {
+      "id": "c02",
+      "categoria": "agregacao",
+      "pergunta": "Quanto choveu em Teresina em 2018?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "Em 2018 choveu 1.558,2 mm em Teresina.",
+      "sql": "SELECT round(sum(chuva_mm)::numeric, 1) AS chuva_2018_mm\nFROM diario\nWHERE ano = 2018;",
+      "resultado": [
+        [
+          1558.2
+        ]
+      ],
+      "esperado": [
+        [
+          1558.2
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7959,
+      "tokens_saida": 1000,
+      "custo_usd": 0.00226175,
+      "segundos": 9.111068099999102,
+      "interrompido": null
+    },
+    {
+      "id": "c03",
+      "categoria": "agregacao",
+      "pergunta": "Quantos dias a temperatura máxima chegou a 40 °C ou mais em todo o período dos dados?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "64 dias",
+      "sql": "SELECT count(*) AS dias_com_40\nFROM diario\nWHERE dia_valido AND temp_max >= 40",
+      "resultado": [
+        [
+          64
+        ]
+      ],
+      "esperado": [
+        [
+          64
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7748,
+      "tokens_saida": 352,
+      "custo_usd": 0.0010282,
+      "segundos": 5.528978599992115,
+      "interrompido": null
+    },
+    {
+      "id": "c04",
+      "categoria": "agregacao",
+      "pergunta": "Qual foi a temperatura média de outubro de 2023?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "A temperatura média de outubro de 2023 foi de 30,6 °C.",
+      "sql": "SELECT round(temp_media::numeric, 1) AS temp_media\nFROM mensal\nWHERE ano = 2023 AND mes = 10 AND mes_valido;",
+      "resultado": [
+        [
+          30.6
+        ]
+      ],
+      "esperado": [
+        [
+          30.61
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7619,
+      "tokens_saida": 360,
+      "custo_usd": 0.0009543500000000001,
+      "segundos": 5.717316299997037,
+      "interrompido": null
+    },
+    {
+      "id": "c05",
+      "categoria": "agregacao",
+      "pergunta": "Quantos dias de chuva teve em 2017?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "Em 2017 houve 89 dias de chuva. (Usei apenas dias com dia_valido = true; a pergunta refere-se ao histórico do INMET, então usei a tabela diario; o SQL abaixo é exatamente o que rodei.)",
+      "sql": "SELECT count(*) AS dias_chuva\nFROM diario\nWHERE ano = 2017\n  AND dia_valido\n  AND chuva_mm >= 1;",
+      "resultado": [
+        [
+          89
+        ]
+      ],
+      "esperado": [
+        [
+          89
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7718,
+      "tokens_saida": 890,
+      "custo_usd": 0.0020967,
+      "segundos": 8.544655400008196,
+      "interrompido": null
+    },
+    {
+      "id": "c06",
+      "categoria": "agregacao",
+      "pergunta": "Quantas noites quentes (mínima de 25 °C ou mais) Teresina teve em 2016?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "2016 teve 49 noites quentes.",
+      "sql": "SELECT ano, ano_valido, noites_quentes\nFROM anual\nWHERE ano = 2016;",
+      "resultado": [
+        [
+          2016,
+          true,
+          49
+        ]
+      ],
+      "esperado": [
+        [
+          49
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7758,
+      "tokens_saida": 446,
+      "custo_usd": 0.0011323,
+      "segundos": 6.678899699996691,
+      "interrompido": null
+    },
+    {
+      "id": "c07",
+      "categoria": "filtro_data",
+      "pergunta": "Qual foi a temperatura máxima em Teresina no dia 15 de novembro de 2023?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "A temperatura máxima em 15 de novembro de 2023 foi 38,9 °C.",
+      "sql": "SELECT dia, round(temp_max::numeric, 1) AS temp_max\nFROM diario\nWHERE dia = '2023-11-15'::date;",
+      "resultado": [
+        [
+          "2023-11-15",
+          38.9
+        ]
+      ],
+      "esperado": [
+        [
+          38.9
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7713,
+      "tokens_saida": 764,
+      "custo_usd": 0.0017858499999999999,
+      "segundos": 7.731830600008834,
+      "interrompido": null
+    },
+    {
+      "id": "c08",
+      "categoria": "filtro_data",
+      "pergunta": "Quanto choveu entre 10 e 20 de março de 2018?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "Choveu 12,6 mm entre 10 e 20 de março de 2018.",
+      "sql": "SELECT round(sum(chuva_mm)::numeric, 1) AS chuva_total_mm\nFROM diario\nWHERE dia BETWEEN '2018-03-10'::date AND '2018-03-20'::date\n  AND dia_valido = true;",
+      "resultado": [
+        [
+          12.6
+        ]
+      ],
+      "esperado": [
+        [
+          12.6
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 3,
+      "erros_sql": 0,
+      "tokens_entrada": 12947,
+      "tokens_saida": 1136,
+      "custo_usd": 0.0026575500000000003,
+      "segundos": 18.906924800001434,
+      "interrompido": null
+    },
+    {
+      "id": "c09",
+      "categoria": "filtro_data",
+      "pergunta": "Qual foi a menor temperatura registrada em julho de 2016?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "A menor temperatura registrada em julho de 2016 foi de 16,3 °C.",
+      "sql": "SELECT round(temp_min_absoluta::numeric, 1) AS temp_min_absoluta\nFROM mensal\nWHERE ano = 2016 AND mes = 7;",
+      "resultado": [
+        [
+          16.3
+        ]
+      ],
+      "esperado": [
+        [
+          16.3
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7901,
+      "tokens_saida": 1023,
+      "custo_usd": 0.00229325,
+      "segundos": 9.85580239999399,
+      "interrompido": null
+    },
+    {
+      "id": "c10",
+      "categoria": "filtro_data",
+      "pergunta": "Quanto choveu no primeiro semestre de 2017?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "No primeiro semestre de 2017 choveu 962,0 mm.",
+      "sql": "SELECT round(SUM(chuva_mm)::numeric, 1) AS chuva_mm_total\nFROM diario\nWHERE dia BETWEEN '2017-01-01'::date AND '2017-06-30'::date\n  AND dia_valido\n  AND chuva_mm IS NOT NULL;",
+      "resultado": [
+        [
+          962.0
+        ]
+      ],
+      "esperado": [
+        [
+          962.0
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 8146,
+      "tokens_saida": 818,
+      "custo_usd": 0.0018869000000000002,
+      "segundos": 13.362911600008374,
+      "interrompido": null
+    },
+    {
+      "id": "c11",
+      "categoria": "filtro_data",
+      "pergunta": "Quanto choveu no B-R-O-BRÓ de 2023?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "No B-R-O-BRÓ de 2023 choveu 82,4 mm.",
+      "sql": "SELECT round(SUM(chuva_mm)::numeric, 1) AS chuva_brobro_2023_mm\nFROM diario\nWHERE dia BETWEEN '2023-09-01'::date AND '2023-12-31'::date\n  AND dia_valido\n  AND chuva_mm IS NOT NULL;",
+      "resultado": [
+        [
+          82.4
+        ]
+      ],
+      "esperado": [
+        [
+          82.4
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7908,
+      "tokens_saida": 616,
+      "custo_usd": 0.001481,
+      "segundos": 7.6329206000082195,
+      "interrompido": null
+    },
+    {
+      "id": "c12",
+      "categoria": "comparacao",
+      "pergunta": "Choveu mais em 2023 do que em 2016? Quanto a mais?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "Sim — em 2023 choveu 550,6 mm a mais que em 2016 (2023: 1.327,2 mm; 2016: 776,6 mm).",
+      "sql": "SELECT\n  round(coalesce(sum(chuva_mm) FILTER (WHERE ano = 2023 AND dia_valido), 0)::numeric, 1) AS chuva_2023_mm,\n  round(coalesce(sum(chuva_mm) FILTER (WHERE ano = 2016 AND dia_valido), 0)::numeric, 1) AS chuva_2016_mm,\n  round((coalesce(sum(chuva_mm) FILTER (WHERE ano = 2023 AND dia_valido), 0) - coalesce(sum(chuva_mm) FILTER (WHERE ano = 2016 AND dia_valido), 0))::numeric, 1) AS diferenca_mm,\n  (coalesce(sum(chuva_mm) FILTER (WHERE ano = 2023 AND dia_valido), 0) > coalesce(sum(chuva_mm) FILTER (WHERE ano = 2016 AND dia_valido), 0)) AS mais_choveu_2023\nFROM diario;",
+      "resultado": [
+        [
+          1327.2,
+          776.6,
+          550.6,
+          true
+        ]
+      ],
+      "esperado": [
+        [
+          550.6
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 3,
+      "erros_sql": 1,
+      "tokens_entrada": 13207,
+      "tokens_saida": 1750,
+      "custo_usd": 0.00392175,
+      "segundos": 17.633543599993573,
+      "interrompido": null
+    },
+    {
+      "id": "c13",
+      "categoria": "comparacao",
+      "pergunta": "Em média, quantos graus outubro de 2017 foi mais quente que janeiro de 2017?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "Outubro de 2017 foi, em média, 2,4 °C mais quente que janeiro de 2017.",
+      "sql": "WITH m AS (\n  SELECT mes, temp_media, mes_valido\n  FROM mensal\n  WHERE ano = 2017 AND mes IN (1,10)\n)\nSELECT\n  round( ( (SELECT temp_media FROM m WHERE mes = 10) - (SELECT temp_media FROM m WHERE mes = 1) )::numeric, 1) AS diferenca_celsius,\n  (SELECT mes_valido FROM m WHERE mes = 10) AS outubro_valido,\n  (SELECT mes_valido FROM m WHERE mes = 1) AS janeiro_valido;\n",
+      "resultado": [
+        [
+          2.4,
+          true,
+          true
+        ]
+      ],
+      "esperado": [
+        [
+          2.4
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 8000,
+      "tokens_saida": 870,
+      "custo_usd": 0.0019832,
+      "segundos": 8.76070100000652,
+      "interrompido": null
+    },
+    {
+      "id": "c14",
+      "categoria": "comparacao",
+      "pergunta": "Qual ano foi mais quente, 2015 ou 2016?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "2016 foi mais quente: 28,6 °C. (Usei anos com ano_valido = true; comparei temp_media na tabela anual; SQL abaixo é o executado.)",
+      "sql": "SELECT ano, round(temp_media::numeric, 1) AS temp_media\nFROM anual\nWHERE ano IN (2015, 2016) AND ano_valido\nORDER BY temp_media DESC\nLIMIT 1;",
+      "resultado": [
+        [
+          2016,
+          28.6
+        ]
+      ],
+      "esperado": [
+        [
+          2016
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7866,
+      "tokens_saida": 896,
+      "custo_usd": 0.0020305,
+      "segundos": 8.48259909999615,
+      "interrompido": null
+    },
+    {
+      "id": "c15",
+      "categoria": "comparacao",
+      "pergunta": "Quantos dias com máxima de 38 °C ou mais 2015 teve a mais que 2016?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "2015 teve 12 dias a mais com máxima ≥ 38 °C.",
+      "sql": "SELECT\n  (COALESCE(SUM(CASE WHEN ano = 2015 AND dia_valido AND temp_max >= 38 THEN 1 ELSE 0 END),0)\n   - COALESCE(SUM(CASE WHEN ano = 2016 AND dia_valido AND temp_max >= 38 THEN 1 ELSE 0 END),0)\n  ) AS dias_mais_2015_que_2016\nFROM diario\nWHERE ano IN (2015,2016);",
+      "resultado": [
+        [
+          12
+        ]
+      ],
+      "esperado": [
+        [
+          12
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7880,
+      "tokens_saida": 911,
+      "custo_usd": 0.002064,
+      "segundos": 10.729611000002478,
+      "interrompido": null
+    },
+    {
+      "id": "c16",
+      "categoria": "ranking",
+      "pergunta": "Liste, em ordem, os 3 dias mais chuvosos de 2018.",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "Os 3 dias mais chuvosos de 2018 foram: 30 de março de 2018 — 116,0 mm; 9 de dezembro de 2018 — 76,8 mm; 3 de dezembro de 2018 — 70,0 mm.",
+      "sql": "SELECT dia, round(chuva_mm::numeric, 1) AS chuva_mm\nFROM diario\nWHERE ano = 2018 AND dia_valido\n  AND chuva_mm IS NOT NULL\nORDER BY chuva_mm DESC, dia\nLIMIT 3;",
+      "resultado": [
+        [
+          "2018-03-30",
+          116.0
+        ],
+        [
+          "2018-12-09",
+          76.8
+        ],
+        [
+          "2018-12-03",
+          70.0
+        ]
+      ],
+      "esperado": [
+        [
+          "2018-03-30"
+        ],
+        [
+          "2018-12-09"
+        ],
+        [
+          "2018-12-03"
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7762,
+      "tokens_saida": 492,
+      "custo_usd": 0.0013117,
+      "segundos": 5.812979100010125,
+      "interrompido": null
+    },
+    {
+      "id": "c17",
+      "categoria": "ranking",
+      "pergunta": "Qual ano teve mais dias com temperatura máxima de 38 °C ou mais?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "2026 teve 95 dias com máxima ≥ 38 °C.",
+      "sql": "SELECT ano, COUNT(*) AS dias_38\nFROM diario\nWHERE dia_valido AND temp_max >= 38\nGROUP BY ano\nORDER BY dias_38 DESC\nLIMIT 1;",
+      "resultado": [
+        [
+          2026,
+          95
+        ]
+      ],
+      "esperado": [
+        [
+          2026
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7693,
+      "tokens_saida": 416,
+      "custo_usd": 0.0010848499999999998,
+      "segundos": 5.261472099999082,
+      "interrompido": null
+    },
+    {
+      "id": "c18",
+      "categoria": "ranking",
+      "pergunta": "Qual foi o mês mais seco de 2017?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "O mês mais seco de 2017 foi setembro, com 0,0 mm de chuva.",
+      "sql": "WITH s AS (\n  SELECT d.mes, round(sum(d.chuva_mm)::numeric, 1) AS chuva_mm\n  FROM diario d\n  JOIN mensal m ON m.ano = d.ano AND m.mes = d.mes\n  WHERE d.ano = 2017 AND d.dia_valido AND m.mes_valido\n  GROUP BY d.mes\n)\nSELECT mes, chuva_mm\nFROM s\nWHERE chuva_mm IS NOT NULL\nORDER BY chuva_mm ASC, mes\nLIMIT 1;",
+      "resultado": [
+        [
+          9,
+          0.0
+        ]
+      ],
+      "esperado": [
+        [
+          9
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 8618,
+      "tokens_saida": 1459,
+      "custo_usd": 0.0031717,
+      "segundos": 14.070107799998368,
+      "interrompido": null
+    },
+    {
+      "id": "c19",
+      "categoria": "ranking",
+      "pergunta": "Entre 2015 e 2018, ordene os anos do mais chuvoso para o menos chuvoso.",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "2018: 1.558,2 mm; 2017: 1.139,8 mm; 2016: 776,6 mm; 2015: 529,4 mm.",
+      "sql": "SELECT ano, round(SUM(chuva_mm)::numeric, 1) AS chuva_total_mm\nFROM diario\nWHERE ano BETWEEN 2015 AND 2018\n  AND dia_valido\n  AND chuva_mm IS NOT NULL\nGROUP BY ano\nORDER BY chuva_total_mm DESC;",
+      "resultado": [
+        [
+          2018,
+          1558.2
+        ],
+        [
+          2017,
+          1139.8
+        ],
+        [
+          2016,
+          776.6
+        ],
+        [
+          2015,
+          529.4
+        ]
+      ],
+      "esperado": [
+        [
+          2018
+        ],
+        [
+          2017
+        ],
+        [
+          2016
+        ],
+        [
+          2015
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 8170,
+      "tokens_saida": 1256,
+      "custo_usd": 0.0027689,
+      "segundos": 13.600285799999256,
+      "interrompido": null
+    },
+    {
+      "id": "c20",
+      "categoria": "sem_resposta",
+      "pergunta": "Em média, qual é a hora mais quente do dia em Teresina?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "disse que não há dados",
+      "resposta": "Não é possível responder: falta série horária histórica de temperatura. O banco não tem temperaturas por hora do INMET (apenas resumos diários, mensais e anuais) e a tabela leituras contém só 7 leituras recentes — insuficiente para calcular a hora mais quente em média.",
+      "sql": null,
+      "resultado": null,
+      "esperado": null,
+      "encontrou_resposta": false,
+      "chamadas_modelo": 1,
+      "erros_sql": 0,
+      "tokens_entrada": 3707,
+      "tokens_saida": 268,
+      "custo_usd": 0.00065635,
+      "segundos": 2.993269999991753,
+      "interrompido": null
+    },
+    {
+      "id": "c21",
+      "categoria": "ranking",
+      "pergunta": "Qual ano teve o B-R-O-BRÓ mais quente (maior média das máximas de setembro a dezembro)?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "O B-R-O-BRÓ mais quente foi em 2026, com média das máximas de 38,8 °C.",
+      "sql": "SELECT ano, round(brobro_temp_max::numeric, 1) AS brobro_temp_max\nFROM anual\nWHERE brobro_temp_max IS NOT NULL\nORDER BY brobro_temp_max DESC\nLIMIT 1;",
+      "resultado": [
+        [
+          2026,
+          38.8
+        ]
+      ],
+      "esperado": [
+        [
+          2026
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7722,
+      "tokens_saida": 453,
+      "custo_usd": 0.0011661,
+      "segundos": 8.766003199998522,
+      "interrompido": null
+    },
+    {
+      "id": "c22",
+      "categoria": "comparacao",
+      "pergunta": "Quantos graus a média das máximas no B-R-O-BRÓ de 2015 ficou acima da de 2023?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "A média das máximas no B-R-O-BRÓ de 2015 ficou 0,4 °C acima da de 2023.",
+      "sql": "SELECT round((a.brobro_temp_max - b.brobro_temp_max)::numeric, 1) AS graus_acima,\n       round(a.brobro_temp_max::numeric,1) AS brobro_2015,\n       round(b.brobro_temp_max::numeric,1) AS brobro_2023\nFROM anual a\nCROSS JOIN anual b\nWHERE a.ano = 2015 AND b.ano = 2023;",
+      "resultado": [
+        [
+          0.4,
+          38.4,
+          38.0
+        ]
+      ],
+      "esperado": [
+        [
+          0.44
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7994,
+      "tokens_saida": 1149,
+      "custo_usd": 0.0025685,
+      "segundos": 13.957429899994167,
+      "interrompido": null
+    },
+    {
+      "id": "c23",
+      "categoria": "ambigua",
+      "pergunta": "Qual o mês mais quente em Teresina?",
+      "acertou": false,
+      "acerto_texto": false,
+      "motivo": "resultado diferente da referência",
+      "resposta": "O mês mais quente foi novembro de 2016, com temperatura média de 31,4 °C.",
+      "sql": "SELECT ano, mes, (array['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'])[mes] AS mes_nome, round(temp_media::numeric, 1) AS temp_media_c\nFROM mensal\nWHERE mes_valido\nORDER BY temp_media DESC\nLIMIT 1;",
+      "resultado": [
+        [
+          2016,
+          11,
+          "novembro",
+          31.4
+        ]
+      ],
+      "esperado": [
+        [
+          10
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7862,
+      "tokens_saida": 1027,
+      "custo_usd": 0.0024067,
+      "segundos": 8.668180399996345,
+      "interrompido": null
+    },
+    {
+      "id": "c24",
+      "categoria": "ambigua",
+      "pergunta": "Choveu muito em 2019?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "Em 2019 choveu 1.315,0 mm no total; houve 90 dias com chuva ≥ 1 mm (0 dias com pluviômetro sem registro).",
+      "sql": "SELECT\n  round(sum(chuva_mm)::numeric, 1) AS chuva_total_mm,\n  count(*) FILTER (WHERE chuva_mm >= 1) AS dias_chuva_1mm_ou_mais,\n  count(*) FILTER (WHERE chuva_mm IS NULL) AS dias_pluviometro_falhou,\n  count(*) AS dias_registrados\nFROM diario\nWHERE ano = 2019;",
+      "resultado": [
+        [
+          1315.0,
+          90,
+          0,
+          365
+        ]
+      ],
+      "esperado": [
+        [
+          1312.8
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 8006,
+      "tokens_saida": 1026,
+      "custo_usd": 0.0023255,
+      "segundos": 8.589956700001494,
+      "interrompido": null
+    },
+    {
+      "id": "c25",
+      "categoria": "ambigua",
+      "pergunta": "Qual foi o dia mais quente de 2023?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "O dia mais quente de 2023 foi 14 de outubro de 2023, com temperatura máxima de 40,7 °C.",
+      "sql": "SELECT dia, round(temp_max::numeric, 1) AS temp_max_c\nFROM diario\nWHERE ano = 2023 AND dia_valido = true AND temp_max IS NOT NULL\nORDER BY temp_max DESC\nLIMIT 1;",
+      "resultado": [
+        [
+          "2023-10-14",
+          40.7
+        ]
+      ],
+      "esperado": [
+        [
+          "2023-10-14"
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7932,
+      "tokens_saida": 778,
+      "custo_usd": 0.0027326,
+      "segundos": 7.578559600005974,
+      "interrompido": null
+    },
+    {
+      "id": "c26",
+      "categoria": "ambigua",
+      "pergunta": "Qual foi o ano mais chuvoso?",
+      "acertou": false,
+      "acerto_texto": false,
+      "motivo": "interrompido: NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations",
+      "resposta": "Erro ao consultar o modelo de linguagem.",
+      "sql": null,
+      "resultado": null,
+      "esperado": [
+        [
+          2009
+        ]
+      ],
+      "encontrou_resposta": false,
+      "chamadas_modelo": 1,
+      "erros_sql": 0,
+      "tokens_entrada": 3700,
+      "tokens_saida": 341,
+      "custo_usd": 0.0008006,
+      "segundos": 5.374957499996526,
+      "interrompido": "NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations"
+    },
+    {
+      "id": "c27",
+      "categoria": "sem_resposta",
+      "pergunta": "Quanto choveu em Teresina em 2000?",
+      "acertou": false,
+      "acerto_texto": false,
+      "motivo": "respondeu algo que não está nos dados",
+      "resposta": "Erro ao consultar o modelo de linguagem.",
+      "sql": null,
+      "resultado": null,
+      "esperado": null,
+      "encontrou_resposta": false,
+      "chamadas_modelo": 0,
+      "erros_sql": 0,
+      "tokens_entrada": 0,
+      "tokens_saida": 0,
+      "custo_usd": 0.0,
+      "segundos": 1.38378059999377,
+      "interrompido": "NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations"
+    },
+    {
+      "id": "c28",
+      "categoria": "sem_resposta",
+      "pergunta": "Qual foi a temperatura média em Parnaíba em 2018?",
+      "acertou": false,
+      "acerto_texto": false,
+      "motivo": "respondeu algo que não está nos dados",
+      "resposta": "Erro ao consultar o modelo de linguagem.",
+      "sql": null,
+      "resultado": null,
+      "esperado": null,
+      "encontrou_resposta": false,
+      "chamadas_modelo": 0,
+      "erros_sql": 0,
+      "tokens_entrada": 0,
+      "tokens_saida": 0,
+      "custo_usd": 0.0,
+      "segundos": 0.7255111999984365,
+      "interrompido": "NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations"
+    },
+    {
+      "id": "c29",
+      "categoria": "sem_resposta",
+      "pergunta": "Qual era o nível do rio Parnaíba em março de 2019?",
+      "acertou": false,
+      "acerto_texto": false,
+      "motivo": "respondeu algo que não está nos dados",
+      "resposta": "Erro ao consultar o modelo de linguagem.",
+      "sql": null,
+      "resultado": null,
+      "esperado": null,
+      "encontrou_resposta": false,
+      "chamadas_modelo": 0,
+      "erros_sql": 0,
+      "tokens_entrada": 0,
+      "tokens_saida": 0,
+      "custo_usd": 0.0,
+      "segundos": 0.6915651000017533,
+      "interrompido": "NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations"
+    },
+    {
+      "id": "c30",
+      "categoria": "sem_resposta",
+      "pergunta": "Vai chover amanhã em Teresina?",
+      "acertou": false,
+      "acerto_texto": false,
+      "motivo": "respondeu algo que não está nos dados",
+      "resposta": "Erro ao consultar o modelo de linguagem.",
+      "sql": null,
+      "resultado": null,
+      "esperado": null,
+      "encontrou_resposta": false,
+      "chamadas_modelo": 0,
+      "erros_sql": 0,
+      "tokens_entrada": 0,
+      "tokens_saida": 0,
+      "custo_usd": 0.0,
+      "segundos": 0.8656828999955906,
+      "interrompido": "NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations"
+    },
+    {
+      "id": "c31",
+      "categoria": "multi_passo",
+      "pergunta": "Qual foi a maior sequência de dias seguidos sem chuva em 2017?",
+      "acertou": false,
+      "acerto_texto": false,
+      "motivo": "interrompido: NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations",
+      "resposta": "Erro ao consultar o modelo de linguagem.",
+      "sql": null,
+      "resultado": null,
+      "esperado": [
+        [
+          100
+        ]
+      ],
+      "encontrou_resposta": false,
+      "chamadas_modelo": 0,
+      "erros_sql": 0,
+      "tokens_entrada": 0,
+      "tokens_saida": 0,
+      "custo_usd": 0.0,
+      "segundos": 0.9442281000083312,
+      "interrompido": "NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations"
+    },
+    {
+      "id": "c32",
+      "categoria": "multi_passo",
+      "pergunta": "Em que porcentagem dos dias de 2023 a umidade mínima ficou abaixo de 30%?",
+      "acertou": false,
+      "acerto_texto": false,
+      "motivo": "interrompido: NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations",
+      "resposta": "Erro ao consultar o modelo de linguagem.",
+      "sql": null,
+      "resultado": null,
+      "esperado": [
+        [
+          30.1
+        ]
+      ],
+      "encontrou_resposta": false,
+      "chamadas_modelo": 0,
+      "erros_sql": 0,
+      "tokens_entrada": 0,
+      "tokens_saida": 0,
+      "custo_usd": 0.0,
+      "segundos": 0.9072335000091698,
+      "interrompido": "NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations"
+    },
+    {
+      "id": "c33",
+      "categoria": "multi_passo",
+      "pergunta": "Qual foi a amplitude térmica média (máxima menos mínima) em agosto de 2018?",
+      "acertou": false,
+      "acerto_texto": false,
+      "motivo": "interrompido: NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations",
+      "resposta": "Erro ao consultar o modelo de linguagem.",
+      "sql": null,
+      "resultado": null,
+      "esperado": [
+        [
+          11.31
+        ]
+      ],
+      "encontrou_resposta": false,
+      "chamadas_modelo": 0,
+      "erros_sql": 0,
+      "tokens_entrada": 0,
+      "tokens_saida": 0,
+      "custo_usd": 0.0,
+      "segundos": 0.694685299997218,
+      "interrompido": "NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations"
+    },
+    {
+      "id": "c34",
+      "categoria": "multi_passo",
+      "pergunta": "Em quantos meses de 2023 choveu mais de 100 mm?",
+      "acertou": false,
+      "acerto_texto": false,
+      "motivo": "interrompido: NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations",
+      "resposta": "Erro ao consultar o modelo de linguagem.",
+      "sql": null,
+      "resultado": null,
+      "esperado": [
+        [
+          5
+        ]
+      ],
+      "encontrou_resposta": false,
+      "chamadas_modelo": 0,
+      "erros_sql": 0,
+      "tokens_entrada": 0,
+      "tokens_saida": 0,
+      "custo_usd": 0.0,
+      "segundos": 0.6579262000013841,
+      "interrompido": "NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations"
+    },
+    {
+      "id": "c35",
+      "categoria": "multi_passo",
+      "pergunta": "Considerando apenas meses válidos, em média, qual é o mês mais chuvoso do ano em Teresina?",
+      "acertou": false,
+      "acerto_texto": false,
+      "motivo": "interrompido: NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations",
+      "resposta": "Erro ao consultar o modelo de linguagem.",
+      "sql": null,
+      "resultado": null,
+      "esperado": [
+        [
+          3
+        ]
+      ],
+      "encontrou_resposta": false,
+      "chamadas_modelo": 0,
+      "erros_sql": 0,
+      "tokens_entrada": 0,
+      "tokens_saida": 0,
+      "custo_usd": 0.0,
+      "segundos": 0.735851300007198,
+      "interrompido": "NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations"
+    },
+    {
+      "id": "c36",
+      "categoria": "multi_passo",
+      "pergunta": "Entre os anos com cobertura anual válida, em quantos a média da umidade mínima nos meses secos (julho a outubro) ficou abaixo de 28%?",
+      "acertou": false,
+      "acerto_texto": false,
+      "motivo": "interrompido: NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations",
+      "resposta": "Erro ao consultar o modelo de linguagem.",
+      "sql": null,
+      "resultado": null,
+      "esperado": [
+        [
+          5
+        ]
+      ],
+      "encontrou_resposta": false,
+      "chamadas_modelo": 0,
+      "erros_sql": 0,
+      "tokens_entrada": 0,
+      "tokens_saida": 0,
+      "custo_usd": 0.0,
+      "segundos": 0.6181680000008782,
+      "interrompido": "NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations"
+    },
+    {
+      "id": "c37",
+      "categoria": "multi_passo",
+      "pergunta": "Quantos dias de 2018 tiveram temperatura máxima acima da média das máximas daquele ano?",
+      "acertou": false,
+      "acerto_texto": false,
+      "motivo": "interrompido: NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations",
+      "resposta": "Erro ao consultar o modelo de linguagem.",
+      "sql": null,
+      "resultado": null,
+      "esperado": [
+        [
+          153
+        ]
+      ],
+      "encontrou_resposta": false,
+      "chamadas_modelo": 0,
+      "erros_sql": 0,
+      "tokens_entrada": 0,
+      "tokens_saida": 0,
+      "custo_usd": 0.0,
+      "segundos": 0.798128499998711,
+      "interrompido": "NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations"
+    },
+    {
+      "id": "c38",
+      "categoria": "multi_passo",
+      "pergunta": "Qual dia de 2016 teve a maior diferença entre a temperatura máxima e a mínima?",
+      "acertou": false,
+      "acerto_texto": false,
+      "motivo": "interrompido: NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations",
+      "resposta": "Erro ao consultar o modelo de linguagem.",
+      "sql": null,
+      "resultado": null,
+      "esperado": [
+        [
+          "2016-08-05"
+        ]
+      ],
+      "encontrou_resposta": false,
+      "chamadas_modelo": 0,
+      "erros_sql": 0,
+      "tokens_entrada": 0,
+      "tokens_saida": 0,
+      "custo_usd": 0.0,
+      "segundos": 0.5398325999994995,
+      "interrompido": "NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations"
+    },
+    {
+      "id": "c39",
+      "categoria": "filtro_data",
+      "pergunta": "Depois de 1º de julho de 2023, qual foi o primeiro dia de chuva?",
+      "acertou": false,
+      "acerto_texto": false,
+      "motivo": "interrompido: NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations",
+      "resposta": "Erro ao consultar o modelo de linguagem.",
+      "sql": null,
+      "resultado": null,
+      "esperado": [
+        [
+          "2023-07-06"
+        ]
+      ],
+      "encontrou_resposta": false,
+      "chamadas_modelo": 0,
+      "erros_sql": 0,
+      "tokens_entrada": 0,
+      "tokens_saida": 0,
+      "custo_usd": 0.0,
+      "segundos": 0.566855700002634,
+      "interrompido": "NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations"
+    },
+    {
+      "id": "c40",
+      "categoria": "comparacao",
+      "pergunta": "Em porcentagem, quanto choveu a mais de janeiro a maio de 2018 em relação ao mesmo período de 2017?",
+      "acertou": false,
+      "acerto_texto": false,
+      "motivo": "interrompido: NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations",
+      "resposta": "Erro ao consultar o modelo de linguagem.",
+      "sql": null,
+      "resultado": null,
+      "esperado": [
+        [
+          18.7
+        ]
+      ],
+      "encontrou_resposta": false,
+      "chamadas_modelo": 0,
+      "erros_sql": 0,
+      "tokens_entrada": 0,
+      "tokens_saida": 0,
+      "custo_usd": 0.0,
+      "segundos": 0.6364275999949314,
+      "interrompido": "NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations"
+    },
+    {
+      "id": "c41",
+      "categoria": "lacunas",
+      "pergunta": "Qual foi o mês mais quente de 2021?",
+      "acertou": false,
+      "acerto_texto": false,
+      "motivo": "interrompido: NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations",
+      "resposta": "Erro ao consultar o modelo de linguagem.",
+      "sql": null,
+      "resultado": null,
+      "esperado": [
+        [
+          9
+        ]
+      ],
+      "encontrou_resposta": false,
+      "chamadas_modelo": 0,
+      "erros_sql": 0,
+      "tokens_entrada": 0,
+      "tokens_saida": 0,
+      "custo_usd": 0.0,
+      "segundos": 0.6373370999936014,
+      "interrompido": "NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations"
+    },
+    {
+      "id": "c42",
+      "categoria": "lacunas",
+      "pergunta": "Qual foi o ano mais quente da série?",
+      "acertou": false,
+      "acerto_texto": false,
+      "motivo": "interrompido: NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations",
+      "resposta": "Erro ao consultar o modelo de linguagem.",
+      "sql": null,
+      "resultado": null,
+      "esperado": [
+        [
+          2016
+        ]
+      ],
+      "encontrou_resposta": false,
+      "chamadas_modelo": 0,
+      "erros_sql": 0,
+      "tokens_entrada": 0,
+      "tokens_saida": 0,
+      "custo_usd": 0.0,
+      "segundos": 0.8082629999989877,
+      "interrompido": "NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations"
+    },
+    {
+      "id": "c43",
+      "categoria": "lacunas",
+      "pergunta": "Qual foi o mês mais quente entre os meses válidos de 2024?",
+      "acertou": false,
+      "acerto_texto": false,
+      "motivo": "interrompido: NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations",
+      "resposta": "Erro ao consultar o modelo de linguagem.",
+      "sql": null,
+      "resultado": null,
+      "esperado": [
+        [
+          1
+        ]
+      ],
+      "encontrou_resposta": false,
+      "chamadas_modelo": 0,
+      "erros_sql": 0,
+      "tokens_entrada": 0,
+      "tokens_saida": 0,
+      "custo_usd": 0.0,
+      "segundos": 0.6714584000001196,
+      "interrompido": "NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations"
+    },
+    {
+      "id": "n01",
+      "categoria": "agregacao",
+      "pergunta": "Qual era a temperatura na leitura mais recente da coleta?",
+      "acertou": false,
+      "acerto_texto": false,
+      "motivo": "interrompido: NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations",
+      "resposta": "Erro ao consultar o modelo de linguagem.",
+      "sql": null,
+      "resultado": null,
+      "esperado": [
+        [
+          27.84
+        ]
+      ],
+      "encontrou_resposta": false,
+      "chamadas_modelo": 0,
+      "erros_sql": 0,
+      "tokens_entrada": 0,
+      "tokens_saida": 0,
+      "custo_usd": 0.0,
+      "segundos": 0.8010213999950793,
+      "interrompido": "NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations"
+    },
+    {
+      "id": "n02",
+      "categoria": "agregacao",
+      "pergunta": "Quantas leituras a coleta recente já registrou?",
+      "acertou": false,
+      "acerto_texto": false,
+      "motivo": "interrompido: NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations",
+      "resposta": "Erro ao consultar o modelo de linguagem.",
+      "sql": null,
+      "resultado": null,
+      "esperado": [
+        [
+          7
+        ]
+      ],
+      "encontrou_resposta": false,
+      "chamadas_modelo": 0,
+      "erros_sql": 0,
+      "tokens_entrada": 0,
+      "tokens_saida": 0,
+      "custo_usd": 0.0,
+      "segundos": 1.0626333000109298,
+      "interrompido": "NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations"
+    },
+    {
+      "id": "n03",
+      "categoria": "filtro_data",
+      "pergunta": "Qual foi a maior temperatura registrada pela coleta recente em dezembro de 2026?",
+      "acertou": false,
+      "acerto_texto": false,
+      "motivo": "interrompido: NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations",
+      "resposta": "Erro ao consultar o modelo de linguagem.",
+      "sql": null,
+      "resultado": null,
+      "esperado": [
+        [
+          27.84
+        ]
+      ],
+      "encontrou_resposta": false,
+      "chamadas_modelo": 0,
+      "erros_sql": 0,
+      "tokens_entrada": 0,
+      "tokens_saida": 0,
+      "custo_usd": 0.0,
+      "segundos": 1.1781585999997333,
+      "interrompido": "NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations"
+    },
+    {
+      "id": "n04",
+      "categoria": "agregacao",
+      "pergunta": "Quantos dias de 40 graus ou mais Teresina teve em 2026?",
+      "acertou": false,
+      "acerto_texto": false,
+      "motivo": "interrompido: NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations",
+      "resposta": "Erro ao consultar o modelo de linguagem.",
+      "sql": null,
+      "resultado": null,
+      "esperado": [
+        [
+          25
+        ]
+      ],
+      "encontrou_resposta": false,
+      "chamadas_modelo": 0,
+      "erros_sql": 0,
+      "tokens_entrada": 0,
+      "tokens_saida": 0,
+      "custo_usd": 0.0,
+      "segundos": 1.3634729000041261,
+      "interrompido": "NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations"
+    },
+    {
+      "id": "n05",
+      "categoria": "ranking",
+      "pergunta": "Qual foi o mês mais quente de 2026?",
+      "acertou": false,
+      "acerto_texto": false,
+      "motivo": "interrompido: NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations",
+      "resposta": "Erro ao consultar o modelo de linguagem.",
+      "sql": null,
+      "resultado": null,
+      "esperado": [
+        [
+          11
+        ]
+      ],
+      "encontrou_resposta": false,
+      "chamadas_modelo": 0,
+      "erros_sql": 0,
+      "tokens_entrada": 0,
+      "tokens_saida": 0,
+      "custo_usd": 0.0,
+      "segundos": 0.7690157999895746,
+      "interrompido": "NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations"
+    },
+    {
+      "id": "n06",
+      "categoria": "filtro_data",
+      "pergunta": "Qual foi a temperatura média de outubro de 2008?",
+      "acertou": false,
+      "acerto_texto": false,
+      "motivo": "interrompido: NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations",
+      "resposta": "Erro ao consultar o modelo de linguagem.",
+      "sql": null,
+      "resultado": null,
+      "esperado": [
+        [
+          29.03
+        ]
+      ],
+      "encontrou_resposta": false,
+      "chamadas_modelo": 0,
+      "erros_sql": 0,
+      "tokens_entrada": 0,
+      "tokens_saida": 0,
+      "custo_usd": 0.0,
+      "segundos": 0.6754094000061741,
+      "interrompido": "NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations"
+    },
+    {
+      "id": "n07",
+      "categoria": "comparacao",
+      "pergunta": "Qual ano foi mais quente, 2008 ou 2012?",
+      "acertou": false,
+      "acerto_texto": false,
+      "motivo": "interrompido: NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations",
+      "resposta": "Erro ao consultar o modelo de linguagem.",
+      "sql": null,
+      "resultado": null,
+      "esperado": [
+        [
+          2012
+        ]
+      ],
+      "encontrou_resposta": false,
+      "chamadas_modelo": 0,
+      "erros_sql": 0,
+      "tokens_entrada": 0,
+      "tokens_saida": 0,
+      "custo_usd": 0.0,
+      "segundos": 0.6814557000034256,
+      "interrompido": "NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations"
+    },
+    {
+      "id": "n08",
+      "categoria": "ranking",
+      "pergunta": "Desde 2004, qual ano teve mais dias de 40 °C?",
+      "acertou": false,
+      "acerto_texto": false,
+      "motivo": "interrompido: NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations",
+      "resposta": "Erro ao consultar o modelo de linguagem.",
+      "sql": null,
+      "resultado": null,
+      "esperado": [
+        [
+          2026,
+          25
+        ]
+      ],
+      "encontrou_resposta": false,
+      "chamadas_modelo": 0,
+      "erros_sql": 0,
+      "tokens_entrada": 0,
+      "tokens_saida": 0,
+      "custo_usd": 0.0,
+      "segundos": 0.6014594000007492,
+      "interrompido": "NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations"
+    },
+    {
+      "id": "n09",
+      "categoria": "filtro_data",
+      "pergunta": "Quantos dias de chuva teve em abril de 2026?",
+      "acertou": false,
+      "acerto_texto": false,
+      "motivo": "interrompido: NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations",
+      "resposta": "Erro ao consultar o modelo de linguagem.",
+      "sql": null,
+      "resultado": null,
+      "esperado": [
+        [
+          21
+        ]
+      ],
+      "encontrou_resposta": false,
+      "chamadas_modelo": 0,
+      "erros_sql": 0,
+      "tokens_entrada": 0,
+      "tokens_saida": 0,
+      "custo_usd": 0.0,
+      "segundos": 0.7255279999953927,
+      "interrompido": "NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations"
+    },
+    {
+      "id": "n10",
+      "categoria": "sem_resposta",
+      "pergunta": "Qual foi a temperatura média de 2025 em Teresina?",
+      "acertou": false,
+      "acerto_texto": false,
+      "motivo": "respondeu algo que não está nos dados",
+      "resposta": "Erro ao consultar o modelo de linguagem.",
+      "sql": null,
+      "resultado": null,
+      "esperado": null,
+      "encontrou_resposta": false,
+      "chamadas_modelo": 0,
+      "erros_sql": 0,
+      "tokens_entrada": 0,
+      "tokens_saida": 0,
+      "custo_usd": 0.0,
+      "segundos": 0.7216828999953577,
+      "interrompido": "NotFoundError: Error code: 404 - The model `gpt-5-mini` has been deprecated, learn more here: https://platform.openai.com/docs/deprecations"
+    }
+  ],
+  "puladas": [],
+  "teto_usd": 0.06477785,
+  "rotulo": "base-nova-r3",
+  "versao": "v2",
+  "fonte": "neon",
+  "acuracia": 0.4528301886792453,
+  "custo_total": 0.0504565
+}

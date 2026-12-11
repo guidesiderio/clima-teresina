@@ -241,6 +241,144 @@ def cmd_perguntar(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_avaliar(args: argparse.Namespace) -> int:
+    from clima_teresina.agente.agente import Agente
+    from clima_teresina.agente.avaliacao.perguntas import (
+        carregar_perguntas,
+        filtrar_por_fonte,
+        fonte_ao_vivo,
+        recalcular_respostas,
+    )
+    from clima_teresina.agente.avaliacao.rodada import rodar, salvar
+    from clima_teresina.agente.fontes import criar_executor
+    from clima_teresina.agente.llm import ClienteOpenAI
+
+    if args.repeticoes < 1:
+        print("Erro: --repeticoes deve ser pelo menos 1.", file=sys.stderr)
+        return 1
+
+    perguntas = carregar_perguntas()
+    if args.ids:
+        escolhidas = {i.strip() for i in args.ids.split(",") if i.strip()}
+        perguntas = [p for p in perguntas if p.id in escolhidas]
+    perguntas, ignoradas = filtrar_por_fonte(perguntas, args.fonte)
+    if ignoradas:
+        print(
+            f"Pulando {len(ignoradas)} pergunta(s) exclusivas de outra fonte: "
+            f"{', '.join(p.id for p in ignoradas)}"
+        )
+    if not perguntas:
+        print("Erro: nenhuma pergunta selecionada para avaliar.", file=sys.stderr)
+        return 1
+
+    try:
+        executor = criar_executor(args.fonte, args.banco)
+        cliente = ClienteOpenAI(modelo=args.modelo)
+    except (FileNotFoundError, RuntimeError, ValueError) as erro:
+        print(f"Erro: {erro}", file=sys.stderr)
+        return 1
+
+    agente = Agente(
+        cliente,
+        executor,
+        estrategia=args.estrategia,
+        versao=args.versao,
+        fonte=args.fonte,
+    )
+    gasto = 0.0
+    try:
+        for i in range(1, args.repeticoes + 1):
+            rotulo = args.rotulo
+            if args.repeticoes > 1:
+                rotulo = f"{rotulo}-r{i}" if rotulo else f"r{i}"
+            if fonte_ao_vivo(args.fonte):  # os dados mudam com a coleta: gabarito do momento
+                mudaram = recalcular_respostas(perguntas, executor)
+                if mudaram:
+                    print(f"Respostas de referência recalculadas agora: {', '.join(mudaram)}")
+            rodada = rodar(
+                agente,
+                perguntas,
+                teto_usd=max(args.teto - gasto, 0.0),
+                paralelo=args.paralelo,
+                rotulo=rotulo,
+            )
+            gasto += rodada.custo_total
+            md, _js = salvar(rodada)
+            print(
+                f"Rodada {i}: acurácia {rodada.acuracia:.0%} "
+                f"({sum(r.acertou for r in rodada.resultados)}/{len(rodada.resultados)}), "
+                f"custo US$ {rodada.custo_total:.4f}. Relatório: {md}"
+            )
+            if gasto >= args.teto:
+                print(f"Teto de US$ {args.teto:.2f} atingido; parando.")
+                break
+    finally:
+        if hasattr(executor, "fechar"):
+            executor.fechar()
+    print(f"Gasto total: US$ {gasto:.4f}")
+    return 0
+
+
+def cmd_referencias(args: argparse.Namespace) -> int:
+    from clima_teresina.agente.avaliacao.referencias import atualizar_respostas
+    from clima_teresina.agente.fontes import criar_executor
+
+    try:
+        executor = criar_executor(args.fonte, args.banco)
+    except (FileNotFoundError, RuntimeError, ValueError) as erro:
+        print(f"Erro: {erro}", file=sys.stderr)
+        return 1
+
+    try:
+        divergencias = atualizar_respostas(executor, gravar=not args.verificar, fonte=args.fonte)
+    finally:
+        if hasattr(executor, "fechar"):
+            executor.fechar()
+
+    for linha in divergencias:
+        print(linha)
+    if args.verificar:
+        print("Respostas conferem com o banco." if not divergencias else "Há divergências.")
+        return 1 if divergencias else 0
+    print("Respostas de referência atualizadas em avaliacao/perguntas.yaml.")
+    return 0
+
+
+def cmd_resumo(args: argparse.Namespace) -> int:
+    from clima_teresina.agente.avaliacao import rodada as modulo_rodada
+    from clima_teresina.agente.avaliacao.resumo import agrupar, carregar_rodadas, resumo_markdown
+
+    arquivos = [Path(a) for a in args.arquivos] or sorted(modulo_rodada.PASTA_RESULTADOS.glob(args.padrao))
+    if not arquivos:
+        print("Nenhum resultado encontrado.", file=sys.stderr)
+        return 1
+    texto = resumo_markdown(agrupar(carregar_rodadas(arquivos)), titulo=args.titulo)
+    if args.saida:
+        args.saida.parent.mkdir(parents=True, exist_ok=True)
+        args.saida.write_text(texto, encoding="utf-8")
+        print(f"Resumo gravado em {args.saida}")
+    else:
+        print(texto)
+    return 0
+
+
+def cmd_recorrigir(args: argparse.Namespace) -> int:
+    from clima_teresina.agente.avaliacao.perguntas import carregar_perguntas, fonte_ao_vivo
+    from clima_teresina.agente.avaliacao.rodada import carregar_rodada, recorrigir, salvar
+
+    perguntas = carregar_perguntas()
+    for arquivo in map(Path, args.arquivos):
+        rodada = carregar_rodada(arquivo)
+        if fonte_ao_vivo(rodada.fonte):
+            print(f"{arquivo.name}: fonte ao vivo, gabarito da própria rodada; pulado")
+            continue
+        mudaram = recorrigir(rodada, perguntas)
+        if mudaram:
+            salvar(rodada, arquivo.parent)
+        print(f"{arquivo.name}: {', '.join(mudaram) or 'sem mudanças'}")
+    return 0
+
+
 def cmd_tudo(args: argparse.Namespace) -> int:
     codigo = cmd_baixar(args)
     cmd_processar(args)
@@ -310,6 +448,40 @@ def construir_parser() -> argparse.ArgumentParser:
     perguntar.add_argument("--json", action="store_true", help="saída em JSON")
     perguntar.set_defaults(func=cmd_perguntar)
 
+    avaliar = sub.add_parser("avaliar", help="roda o agente nas perguntas de avaliação")
+    avaliar.add_argument("--modelo", default="gpt-5-mini", choices=("gpt-5-mini", "gpt-5-nano"))
+    avaliar.add_argument("--fonte", default="neon", choices=("local", "neon"))
+    avaliar.add_argument("--banco", type=Path, default=None, help="arquivo DuckDB da fonte local")
+    avaliar.add_argument(
+        "--estrategia", default="esquema_no_prompt", choices=("esquema_no_prompt", "ferramentas")
+    )
+    avaliar.add_argument("--versao", default="v2", choices=("v1", "v2"), help="versão do prompt")
+    avaliar.add_argument("--teto", type=float, default=0.15, help="gasto máximo total em US$")
+    avaliar.add_argument("--repeticoes", type=int, default=1, help="quantas rodadas (teto é do total)")
+    avaliar.add_argument("--paralelo", type=int, default=4, help="perguntas em paralelo por rodada")
+    avaliar.add_argument("--ids", default="", help="só estas perguntas (ex.: c01,c02)")
+    avaliar.add_argument("--rotulo", default="", help="sufixo do nome do relatório")
+    avaliar.set_defaults(func=cmd_avaliar)
+
+    referencias = sub.add_parser(
+        "referencias", help="calcula ou confere as respostas certas em avaliacao/perguntas.yaml"
+    )
+    referencias.add_argument("--fonte", default="local", choices=("local", "neon"))
+    referencias.add_argument("--banco", type=Path, default=None, help="arquivo DuckDB da fonte local")
+    referencias.add_argument("--verificar", action="store_true", help="só confere, sem gravar")
+    referencias.set_defaults(func=cmd_referencias)
+
+    resumo = sub.add_parser("resumo", help="junta várias rodadas numa tabela comparativa")
+    resumo.add_argument("arquivos", nargs="*", help="JSONs de rodadas (padrão: --padrao)")
+    resumo.add_argument("--padrao", default="*.json", help="glob em avaliacao/resultados/")
+    resumo.add_argument("--titulo", default="Resumo das avaliações")
+    resumo.add_argument("--saida", type=Path, default=None, help="grava o Markdown neste arquivo")
+    resumo.set_defaults(func=cmd_resumo)
+
+    recorrigir = sub.add_parser("recorrigir", help="reaplica o gabarito atual a rodadas já gravadas")
+    recorrigir.add_argument("arquivos", nargs="+", help="JSONs de rodadas")
+    recorrigir.set_defaults(func=cmd_recorrigir)
+
     tudo = sub.add_parser("tudo", help="baixar, processar, qualidade e metricas em sequência")
     tudo.add_argument("--anos", type=_intervalo_anos, help="anos a baixar (padrão: todos)")
     tudo.add_argument("--saida-qualidade", type=Path, default=Path("docs") / "qualidade.md")
@@ -319,11 +491,12 @@ def construir_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = construir_parser().parse_args(argv)
-    if hasattr(sys.stdout, "reconfigure"):  # o console do Windows usa cp1252 por padrão
+    # Antes do parse: o --help também escreve acentos e setas, e o console do Windows usa cp1252.
+    if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     if hasattr(sys.stderr, "reconfigure"):
         sys.stderr.reconfigure(encoding="utf-8")
+    args = construir_parser().parse_args(argv)
     logging.basicConfig(
         level=logging.INFO if args.verboso else logging.WARNING,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",

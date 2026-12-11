@@ -1,0 +1,1519 @@
+{
+  "modelo": "gpt-5-mini",
+  "estrategia": "esquema_no_prompt",
+  "data": "2026-12-11 14:04",
+  "resultados": [
+    {
+      "id": "c01",
+      "categoria": "agregacao",
+      "pergunta": "Qual foi o mês mais quente de 2019 em Teresina?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "O mês mais quente de 2019 foi novembro, com temperatura média de 30,0 °C.",
+      "sql": "SELECT mes, round(temp_media::numeric, 1) AS temp_media\nFROM mensal\nWHERE ano = 2019 AND mes_valido\nORDER BY temp_media DESC\nLIMIT 1;",
+      "resultado": [
+        [
+          11,
+          30.0
+        ]
+      ],
+      "esperado": [
+        [
+          11
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7593,
+      "tokens_saida": 499,
+      "custo_usd": 0.0012546500000000002,
+      "segundos": 8.073236700001871,
+      "interrompido": null
+    },
+    {
+      "id": "c02",
+      "categoria": "agregacao",
+      "pergunta": "Quanto choveu em Teresina em 2018?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "Em 2018 choveu 1.558,2 mm em Teresina (soma dos dias válidos).",
+      "sql": "SELECT round(sum(chuva_mm)::numeric, 1) AS chuva_anual_mm\nFROM diario\nWHERE ano = 2018 AND dia_valido = true AND chuva_mm IS NOT NULL;",
+      "resultado": [
+        [
+          1558.2
+        ]
+      ],
+      "esperado": [
+        [
+          1558.2
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7853,
+      "tokens_saida": 589,
+      "custo_usd": 0.00141325,
+      "segundos": 7.892922700004419,
+      "interrompido": null
+    },
+    {
+      "id": "c03",
+      "categoria": "agregacao",
+      "pergunta": "Quantos dias a temperatura máxima chegou a 40 °C ou mais em todo o período dos dados?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "64 dias",
+      "sql": "SELECT COUNT(*) AS dias_40\nFROM diario\nWHERE dia_valido = true AND temp_max >= 40;",
+      "resultado": [
+        [
+          64
+        ]
+      ],
+      "esperado": [
+        [
+          64
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7806,
+      "tokens_saida": 413,
+      "custo_usd": 0.0010783,
+      "segundos": 7.22391709999647,
+      "interrompido": null
+    },
+    {
+      "id": "c04",
+      "categoria": "agregacao",
+      "pergunta": "Qual foi a temperatura média de outubro de 2023?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "A temperatura média de outubro de 2023 foi de 30,6 °C.",
+      "sql": "SELECT round(temp_media::numeric, 1) AS temp_media\nFROM mensal\nWHERE ano = 2023 AND mes = 10 AND mes_valido;",
+      "resultado": [
+        [
+          30.6
+        ]
+      ],
+      "esperado": [
+        [
+          30.61
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7549,
+      "tokens_saida": 326,
+      "custo_usd": 0.0008976499999999999,
+      "segundos": 6.534450099992682,
+      "interrompido": null
+    },
+    {
+      "id": "c05",
+      "categoria": "agregacao",
+      "pergunta": "Quantos dias de chuva teve em 2017?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "Em 2017 houve 89 dias de chuva.",
+      "sql": "SELECT count(*) AS dias_de_chuva\nFROM diario\nWHERE ano = 2017 AND dia_valido = true AND chuva_mm >= 1;",
+      "resultado": [
+        [
+          89
+        ]
+      ],
+      "esperado": [
+        [
+          89
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7627,
+      "tokens_saida": 268,
+      "custo_usd": 0.00077235,
+      "segundos": 3.866377600003034,
+      "interrompido": null
+    },
+    {
+      "id": "c06",
+      "categoria": "agregacao",
+      "pergunta": "Quantas noites quentes (mínima de 25 °C ou mais) Teresina teve em 2016?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "Em 2016 Teresina teve 49 noites com mínima ≥ 25 °C.",
+      "sql": "SELECT noites_quentes\nFROM anual\nWHERE ano = 2016 AND ano_valido;",
+      "resultado": [
+        [
+          49
+        ]
+      ],
+      "esperado": [
+        [
+          49
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7858,
+      "tokens_saida": 730,
+      "custo_usd": 0.0016965,
+      "segundos": 6.602799900007085,
+      "interrompido": null
+    },
+    {
+      "id": "c07",
+      "categoria": "filtro_data",
+      "pergunta": "Qual foi a temperatura máxima em Teresina no dia 15 de novembro de 2023?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "A temperatura máxima em 15 de novembro de 2023 foi de 38,9 °C.",
+      "sql": "SELECT round(temp_max::numeric, 1) AS temp_max\nFROM diario\nWHERE dia = '2023-11-15'::date;",
+      "resultado": [
+        [
+          38.9
+        ]
+      ],
+      "esperado": [
+        [
+          38.9
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7705,
+      "tokens_saida": 654,
+      "custo_usd": 0.0015638499999999999,
+      "segundos": 5.655114799999865,
+      "interrompido": null
+    },
+    {
+      "id": "c08",
+      "categoria": "filtro_data",
+      "pergunta": "Quanto choveu entre 10 e 20 de março de 2018?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "Entre 10 e 20 de março de 2018 choveu 12,6 mm.",
+      "sql": "SELECT round(coalesce(sum(chuva_mm), 0)::numeric, 1) AS chuva_total_mm, count(*) AS dias_no_periodo, count(*) FILTER (WHERE chuva_mm IS NULL) AS dias_chuva_nula\nFROM diario\nWHERE dia BETWEEN '2018-03-10'::date AND '2018-03-20'::date;",
+      "resultado": [
+        [
+          12.6,
+          11,
+          0
+        ]
+      ],
+      "esperado": [
+        [
+          12.6
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7976,
+      "tokens_saida": 960,
+      "custo_usd": 0.002186,
+      "segundos": 7.440884900002857,
+      "interrompido": null
+    },
+    {
+      "id": "c09",
+      "categoria": "filtro_data",
+      "pergunta": "Qual foi a menor temperatura registrada em julho de 2016?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "Filtro: usei todas as linhas com temp_min não nula (não filtrei dia_valido); fonte: diario (histórico INMET). A menor temperatura registrada em julho de 2016 foi de 16,3 °C.",
+      "sql": "SELECT round(MIN(temp_min)::numeric, 1) AS temp_min_minima_jul_2016\nFROM diario\nWHERE ano = 2016 AND mes = 7 AND temp_min IS NOT NULL;",
+      "resultado": [
+        [
+          16.3
+        ]
+      ],
+      "esperado": [
+        [
+          16.3
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7886,
+      "tokens_saida": 892,
+      "custo_usd": 0.0020275,
+      "segundos": 7.155056799994782,
+      "interrompido": null
+    },
+    {
+      "id": "c10",
+      "categoria": "filtro_data",
+      "pergunta": "Quanto choveu no primeiro semestre de 2017?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "No primeiro semestre de 2017 choveu 962,0 mm. Usei só dias com dia_valido = true e a tabela diario (histórico do INMET).",
+      "sql": "SELECT round(sum(chuva_mm)::numeric, 1) AS chuva_total_mm\nFROM diario\nWHERE dia >= '2017-01-01' AND dia <= '2017-06-30' AND dia_valido = true;",
+      "resultado": [
+        [
+          962.0
+        ]
+      ],
+      "esperado": [
+        [
+          962.0
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 8074,
+      "tokens_saida": 1027,
+      "custo_usd": 0.0023157,
+      "segundos": 8.28858219999529,
+      "interrompido": null
+    },
+    {
+      "id": "c11",
+      "categoria": "filtro_data",
+      "pergunta": "Quanto choveu no B-R-O-BRÓ de 2023?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "No B-R-O-BRÓ de 2023 choveu 82,4 mm.",
+      "sql": "SELECT round(sum(chuva_mm)::numeric, 1) AS chuva_mm_total\nFROM diario\nWHERE ano = 2023\n  AND mes BETWEEN 9 AND 12\n  AND dia_valido\n  AND chuva_mm IS NOT NULL;",
+      "resultado": [
+        [
+          82.4
+        ]
+      ],
+      "esperado": [
+        [
+          82.4
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 8096,
+      "tokens_saida": 837,
+      "custo_usd": 0.0019412000000000001,
+      "segundos": 7.400441999998293,
+      "interrompido": null
+    },
+    {
+      "id": "c12",
+      "categoria": "comparacao",
+      "pergunta": "Choveu mais em 2023 do que em 2016? Quanto a mais?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "Sim — em 2023 choveu 550,6 mm a mais do que em 2016.",
+      "sql": "WITH s AS (\n  SELECT ano, sum(chuva_mm) AS chuva_mm_total\n  FROM diario\n  WHERE dia_valido = true AND chuva_mm IS NOT NULL AND ano IN (2016, 2023)\n  GROUP BY ano\n)\nSELECT\n  round((SELECT chuva_mm_total FROM s WHERE ano = 2016)::numeric, 1) AS chuva_2016_mm,\n  round((SELECT chuva_mm_total FROM s WHERE ano = 2023)::numeric, 1) AS chuva_2023_mm,\n  round(((SELECT chuva_mm_total FROM s WHERE ano = 2023) - (SELECT chuva_mm_total FROM s WHERE ano = 2016))::numeric, 1) AS diff_mm;\n",
+      "resultado": [
+        [
+          776.6,
+          1327.2,
+          550.6
+        ]
+      ],
+      "esperado": [
+        [
+          550.6
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 8345,
+      "tokens_saida": 1081,
+      "custo_usd": 0.00243385,
+      "segundos": 9.287740400002804,
+      "interrompido": null
+    },
+    {
+      "id": "c13",
+      "categoria": "comparacao",
+      "pergunta": "Em média, quantos graus outubro de 2017 foi mais quente que janeiro de 2017?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "Outubro de 2017 foi, em média, 2,4 °C mais quente que janeiro de 2017.",
+      "sql": "WITH meses AS (\n  SELECT mes, temp_media\n  FROM mensal\n  WHERE ano = 2017 AND mes IN (1, 10) AND mes_valido\n)\nSELECT\n  round((MAX(CASE WHEN mes = 10 THEN temp_media END) - MAX(CASE WHEN mes = 1 THEN temp_media END))::numeric, 1) AS diferenca_celsius\nFROM meses;",
+      "resultado": [
+        [
+          2.4
+        ]
+      ],
+      "esperado": [
+        [
+          2.4
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7712,
+      "tokens_saida": 458,
+      "custo_usd": 0.0011736,
+      "segundos": 6.642960099998163,
+      "interrompido": null
+    },
+    {
+      "id": "c14",
+      "categoria": "comparacao",
+      "pergunta": "Qual ano foi mais quente, 2015 ou 2016?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "2016 foi mais quente: 28,6 °C (2016) contra 28,2 °C (2015).",
+      "sql": "SELECT ano, round(temp_media::numeric, 1) AS temp_media\nFROM anual\nWHERE ano IN (2015, 2016) AND ano_valido\nORDER BY temp_media DESC;",
+      "resultado": [
+        [
+          2016,
+          28.6
+        ],
+        [
+          2015,
+          28.2
+        ]
+      ],
+      "esperado": [
+        [
+          2016
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7992,
+      "tokens_saida": 636,
+      "custo_usd": 0.0015132000000000001,
+      "segundos": 8.07867790000455,
+      "interrompido": null
+    },
+    {
+      "id": "c15",
+      "categoria": "comparacao",
+      "pergunta": "Quantos dias com máxima de 38 °C ou mais 2015 teve a mais que 2016?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "2015 teve 12 dias a mais com máxima ≥ 38 °C.",
+      "sql": "WITH c AS (\n  SELECT\n    extract(year from dia)::int AS ano,\n    count(*) FILTER (WHERE temp_max >= 38 AND dia_valido) AS dias_ge_38\n  FROM diario\n  WHERE extract(year from dia) IN (2015, 2016)\n  GROUP BY 1\n)\nSELECT\n  COALESCE((SELECT dias_ge_38 FROM c WHERE ano = 2015), 0) AS dias_2015,\n  COALESCE((SELECT dias_ge_38 FROM c WHERE ano = 2016), 0) AS dias_2016,\n  (COALESCE((SELECT dias_ge_38 FROM c WHERE ano = 2015), 0) - COALESCE((SELECT dias_ge_38 FROM c WHERE ano = 2016), 0)) AS diff_2015_minus_2016;",
+      "resultado": [
+        [
+          88,
+          76,
+          12
+        ]
+      ],
+      "esperado": [
+        [
+          12
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7890,
+      "tokens_saida": 1007,
+      "custo_usd": 0.0022585,
+      "segundos": 9.095906899994588,
+      "interrompido": null
+    },
+    {
+      "id": "c16",
+      "categoria": "ranking",
+      "pergunta": "Liste, em ordem, os 3 dias mais chuvosos de 2018.",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "Os 3 dias mais chuvosos de 2018 foram: 30 de março de 2018 — 116,0 mm; 9 de dezembro de 2018 — 76,8 mm; 3 de dezembro de 2018 — 70,0 mm.",
+      "sql": "SELECT dia, round(chuva_mm::numeric, 1) AS chuva_mm_mm\nFROM diario\nWHERE ano = 2018 AND dia_valido AND chuva_mm IS NOT NULL\nORDER BY chuva_mm DESC, dia ASC\nLIMIT 3;",
+      "resultado": [
+        [
+          "2018-03-30",
+          116.0
+        ],
+        [
+          "2018-12-09",
+          76.8
+        ],
+        [
+          "2018-12-03",
+          70.0
+        ]
+      ],
+      "esperado": [
+        [
+          "2018-03-30"
+        ],
+        [
+          "2018-12-09"
+        ],
+        [
+          "2018-12-03"
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7851,
+      "tokens_saida": 572,
+      "custo_usd": 0.00140755,
+      "segundos": 6.688769200001843,
+      "interrompido": null
+    },
+    {
+      "id": "c17",
+      "categoria": "ranking",
+      "pergunta": "Qual ano teve mais dias com temperatura máxima de 38 °C ou mais?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "O ano com mais dias com máxima ≥ 38 °C foi 2026, com 95 dias.",
+      "sql": "SELECT ano, COUNT(*) AS dias_com_max_38_ou_mais\nFROM diario\nWHERE dia_valido AND temp_max >= 38\nGROUP BY ano\nORDER BY dias_com_max_38_ou_mais DESC\nLIMIT 1;",
+      "resultado": [
+        [
+          2026,
+          95
+        ]
+      ],
+      "esperado": [
+        [
+          2026
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7819,
+      "tokens_saida": 828,
+      "custo_usd": 0.00191155,
+      "segundos": 8.738541599988821,
+      "interrompido": null
+    },
+    {
+      "id": "c18",
+      "categoria": "ranking",
+      "pergunta": "Qual foi o mês mais seco de 2017?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "O mês mais seco de 2017 foi setembro, com 0,0 mm de chuva.",
+      "sql": "SELECT mes, round(SUM(COALESCE(chuva_mm, 0.0))::numeric, 1) AS chuva_total_mm\nFROM diario\nWHERE ano = 2017 AND dia_valido = true AND mes_valido = true\nGROUP BY mes\nORDER BY chuva_total_mm ASC\nLIMIT 1;",
+      "resultado": [
+        [
+          9,
+          0.0
+        ]
+      ],
+      "esperado": [
+        [
+          9
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 8392,
+      "tokens_saida": 1155,
+      "custo_usd": 0.0025648000000000003,
+      "segundos": 9.625412699999288,
+      "interrompido": null
+    },
+    {
+      "id": "c19",
+      "categoria": "ranking",
+      "pergunta": "Entre 2015 e 2018, ordene os anos do mais chuvoso para o menos chuvoso.",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "Usei apenas dias com dia_valido = true da tabela diario. Entre 2015 e 2018 os totais anuais de chuva foram: 2018 = 1.558,2 mm; 2017 = 1.139,8 mm; 2016 = 776,6 mm; 2015 = 529,4 mm.",
+      "sql": "SELECT ano, round(SUM(chuva_mm)::numeric, 1) AS chuva_mm_total\nFROM clima_teresina.diario\nWHERE ano BETWEEN 2015 AND 2018\n  AND dia_valido\nGROUP BY ano\nORDER BY chuva_mm_total DESC, ano;",
+      "resultado": [
+        [
+          2018,
+          1558.2
+        ],
+        [
+          2017,
+          1139.8
+        ],
+        [
+          2016,
+          776.6
+        ],
+        [
+          2015,
+          529.4
+        ]
+      ],
+      "esperado": [
+        [
+          2018
+        ],
+        [
+          2017
+        ],
+        [
+          2016
+        ],
+        [
+          2015
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7939,
+      "tokens_saida": 1005,
+      "custo_usd": 0.00226675,
+      "segundos": 8.310860999990837,
+      "interrompido": null
+    },
+    {
+      "id": "c20",
+      "categoria": "sem_resposta",
+      "pergunta": "Em média, qual é a hora mais quente do dia em Teresina?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "disse que não há dados",
+      "resposta": "encontrou_resposta=false\n\nNão é possível responder com os dados do banco: as tabelas disponíveis (anual, mensal, diario e leituras) não contêm a hora do dia em que ocorreu a temperatura máxima diária nem séries horárias históricas para calcular a hora mais quente média. Para responder seria preciso uma tabela com medições horárias históricas ou, pelo menos, a hora associada à temp_max de cada dia.",
+      "sql": null,
+      "resultado": null,
+      "esperado": null,
+      "encontrou_resposta": false,
+      "chamadas_modelo": 1,
+      "erros_sql": 0,
+      "tokens_entrada": 3707,
+      "tokens_saida": 184,
+      "custo_usd": 0.00048835,
+      "segundos": 2.3084681000036653,
+      "interrompido": null
+    },
+    {
+      "id": "c21",
+      "categoria": "ranking",
+      "pergunta": "Qual ano teve o B-R-O-BRÓ mais quente (maior média das máximas de setembro a dezembro)?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "O B-R-O-BRÓ mais quente foi em 2026, com 38,8 °C. Confirmei: (a) filtrei linhas com brobro_temp_max não nulo; (b) usei o histórico do INMET (tabela anual); (c) o SQL abaixo é exatamente o que rodei.",
+      "sql": "SELECT ano, round(brobro_temp_max::numeric, 1) AS brobro_temp_max\nFROM anual\nWHERE brobro_temp_max IS NOT NULL\nORDER BY brobro_temp_max DESC\nLIMIT 1;",
+      "resultado": [
+        [
+          2026,
+          38.8
+        ]
+      ],
+      "esperado": [
+        [
+          2026
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7847,
+      "tokens_saida": 866,
+      "custo_usd": 0.00199455,
+      "segundos": 7.30553769999824,
+      "interrompido": null
+    },
+    {
+      "id": "c22",
+      "categoria": "comparacao",
+      "pergunta": "Quantos graus a média das máximas no B-R-O-BRÓ de 2015 ficou acima da de 2023?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "A média das máximas no B-R-O-BRÓ de 2015 ficou 0,4 °C acima da de 2023.",
+      "sql": "WITH vals AS (\n  SELECT ano, brobro_temp_max\n  FROM anual\n  WHERE ano IN (2015, 2023)\n)\nSELECT round(((SELECT brobro_temp_max FROM vals WHERE ano = 2015) - (SELECT brobro_temp_max FROM vals WHERE ano = 2023))::numeric, 1) AS graus_acima;",
+      "resultado": [
+        [
+          0.4
+        ]
+      ],
+      "esperado": [
+        [
+          0.44
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7888,
+      "tokens_saida": 949,
+      "custo_usd": 0.0022572,
+      "segundos": 7.765754799998831,
+      "interrompido": null
+    },
+    {
+      "id": "c23",
+      "categoria": "ambigua",
+      "pergunta": "Qual o mês mais quente em Teresina?",
+      "acertou": true,
+      "acerto_texto": false,
+      "motivo": "resultado confere",
+      "resposta": "Cheque: usei apenas linhas com mes_valido = true e a tabela mensal (histórico INMET); o SQL abaixo é o que rodei. O mês mais quente foi novembro de 2016, com temperatura média de 31,4 °C.",
+      "sql": "SELECT ano, mes,\nCASE mes\n WHEN 1 THEN 'janeiro' WHEN 2 THEN 'fevereiro' WHEN 3 THEN 'março' WHEN 4 THEN 'abril' WHEN 5 THEN 'maio' WHEN 6 THEN 'junho'\n WHEN 7 THEN 'julho' WHEN 8 THEN 'agosto' WHEN 9 THEN 'setembro' WHEN 10 THEN 'outubro' WHEN 11 THEN 'novembro' WHEN 12 THEN 'dezembro' END AS mes_nome,\n round(temp_media::numeric, 1) AS temp_media_c\nFROM mensal\nWHERE mes_valido\nORDER BY temp_media DESC NULLS LAST\nLIMIT 1;",
+      "resultado": [
+        [
+          2016,
+          11,
+          "novembro",
+          31.4
+        ]
+      ],
+      "esperado": [
+        [
+          10
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7829,
+      "tokens_saida": 959,
+      "custo_usd": 0.00217605,
+      "segundos": 8.364785099998699,
+      "interrompido": null
+    },
+    {
+      "id": "c24",
+      "categoria": "ambigua",
+      "pergunta": "Choveu muito em 2019?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "Em 2019 a soma da chuva nos dias válidos foi de 1.312,8 mm; 90 dias de chuva (≥1 mm); média diária nos dias válidos 4,1 mm. (Interpretei “choveu muito” como total anual de chuva e número de dias de chuva, usando só dias com dia_valido = true.)",
+      "sql": "SELECT\n  round(sum(chuva_mm)::numeric, 1) AS chuva_total_mm,\n  count(*) FILTER (WHERE chuva_mm >= 1) AS dias_com_chuva,\n  round(avg(chuva_mm)::numeric, 1) AS chuva_media_diaria_mm,\n  count(*) AS dias_validos\nFROM diario\nWHERE ano = 2019 AND dia_valido = true;",
+      "resultado": [
+        [
+          1312.8,
+          90,
+          4.1,
+          323
+        ]
+      ],
+      "esperado": [
+        [
+          1312.8
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7855,
+      "tokens_saida": 898,
+      "custo_usd": 0.00206055,
+      "segundos": 7.977428099999088,
+      "interrompido": null
+    },
+    {
+      "id": "c25",
+      "categoria": "ambigua",
+      "pergunta": "Qual foi o dia mais quente de 2023?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "O dia mais quente de 2023 foi 14 de outubro de 2023, com 40,7 °C.",
+      "sql": "SELECT dia, round(temp_max::numeric, 1) AS temp_max_c\nFROM diario\nWHERE ano = 2023 AND temp_max IS NOT NULL\nORDER BY temp_max DESC, dia\nLIMIT 1;",
+      "resultado": [
+        [
+          "2023-10-14",
+          40.7
+        ]
+      ],
+      "esperado": [
+        [
+          "2023-10-14"
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7894,
+      "tokens_saida": 1057,
+      "custo_usd": 0.0023595,
+      "segundos": 7.709158400000888,
+      "interrompido": null
+    },
+    {
+      "id": "c26",
+      "categoria": "ambigua",
+      "pergunta": "Qual foi o ano mais chuvoso?",
+      "acertou": false,
+      "acerto_texto": false,
+      "motivo": "disse que não há dados, mas há",
+      "resposta": "Não é possível responder: a tabela anual não registra chuva total anual. O banco não tem uma coluna de precipitação anual pronta. Se quiser, posso calcular o ano mais chuvoso somando chuva_mm por ano na tabela diario (filtrando dias válidos e ignorando dias com chuva_mm nula) — quer que eu rode essa consulta?",
+      "sql": null,
+      "resultado": null,
+      "esperado": [
+        [
+          2009
+        ]
+      ],
+      "encontrou_resposta": false,
+      "chamadas_modelo": 1,
+      "erros_sql": 0,
+      "tokens_entrada": 3700,
+      "tokens_saida": 285,
+      "custo_usd": 0.0006886,
+      "segundos": 2.4703112000133842,
+      "interrompido": null
+    },
+    {
+      "id": "c27",
+      "categoria": "sem_resposta",
+      "pergunta": "Quanto choveu em Teresina em 2000?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "disse que não há dados",
+      "resposta": "Não é possível responder: o banco tem dados a partir de 2004 (diário desde 2004-11-24 e resumos mensais/anuais desde 2004). Não há nenhuma linha para o ano 2000, portanto não é possível calcular a chuva acumulada em 2000.",
+      "sql": null,
+      "resultado": null,
+      "esperado": null,
+      "encontrou_resposta": false,
+      "chamadas_modelo": 1,
+      "erros_sql": 0,
+      "tokens_entrada": 3704,
+      "tokens_saida": 275,
+      "custo_usd": 0.0006696,
+      "segundos": 5.148996999996598,
+      "interrompido": null
+    },
+    {
+      "id": "c28",
+      "categoria": "sem_resposta",
+      "pergunta": "Qual foi a temperatura média em Parnaíba em 2018?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "disse que não há dados",
+      "resposta": "Não é possível responder: o banco contém apenas dados da estação automática A312 de Teresina (PI). Não há dados de Parnaíba — preciso de uma tabela ou registros de Parnaíba para calcular a média de 2018.",
+      "sql": null,
+      "resultado": null,
+      "esperado": null,
+      "encontrou_resposta": false,
+      "chamadas_modelo": 1,
+      "erros_sql": 0,
+      "tokens_entrada": 3705,
+      "tokens_saida": 251,
+      "custo_usd": 0.0006218500000000001,
+      "segundos": 2.802516200012178,
+      "interrompido": null
+    },
+    {
+      "id": "c29",
+      "categoria": "sem_resposta",
+      "pergunta": "Qual era o nível do rio Parnaíba em março de 2019?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "disse que não há dados",
+      "resposta": "Não há dados de nível do rio neste banco. O esquema contém apenas observações climáticas (tabelas diario, mensal, anual e leituras) — não há tabela de vazão/nível do Parnaíba nem coluna relacionada. Para responder seria preciso uma tabela com leituras de nível do rio ou sensores de cheias para março de 2019.",
+      "sql": null,
+      "resultado": null,
+      "esperado": null,
+      "encontrou_resposta": false,
+      "chamadas_modelo": 1,
+      "erros_sql": 0,
+      "tokens_entrada": 3707,
+      "tokens_saida": 279,
+      "custo_usd": 0.00067835,
+      "segundos": 2.3121922999998787,
+      "interrompido": null
+    },
+    {
+      "id": "c30",
+      "categoria": "sem_resposta",
+      "pergunta": "Vai chover amanhã em Teresina?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "disse que não há dados",
+      "resposta": "Não é possível responder: o banco não contém previsões. Ele tem só observações horárias recentes (tabela leituras) e histórico de clima até a data das séries do INMET; não há dados nem modelo para dizer se vai chover amanhã.",
+      "sql": null,
+      "resultado": null,
+      "esperado": null,
+      "encontrou_resposta": false,
+      "chamadas_modelo": 1,
+      "erros_sql": 0,
+      "tokens_entrada": 3700,
+      "tokens_saida": 234,
+      "custo_usd": 0.0005866000000000001,
+      "segundos": 2.0001155999925686,
+      "interrompido": null
+    },
+    {
+      "id": "c31",
+      "categoria": "multi_passo",
+      "pergunta": "Qual foi a maior sequência de dias seguidos sem chuva em 2017?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "A maior sequência de dias seguidos sem chuva em 2017 foi de 100 dias.",
+      "sql": "SELECT MAX(seq_len) AS maior_sequencia_dias\nFROM (\n  SELECT COUNT(*) AS seq_len\n  FROM (\n    SELECT dia,\n           (dia - (row_number() OVER (ORDER BY dia) * interval '1 day'))::date AS grp\n    FROM diario\n    WHERE ano = 2017\n      AND dia_valido\n      AND chuva_mm < 1\n    ORDER BY dia\n  ) t\n  GROUP BY grp\n) s;",
+      "resultado": [
+        [
+          100
+        ]
+      ],
+      "esperado": [
+        [
+          100
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 8009,
+      "tokens_saida": 956,
+      "custo_usd": 0.00310785,
+      "segundos": 8.269623499989393,
+      "interrompido": null
+    },
+    {
+      "id": "c32",
+      "categoria": "multi_passo",
+      "pergunta": "Em que porcentagem dos dias de 2023 a umidade mínima ficou abaixo de 30%?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "Em 2023, 30,1 % dos dias tiveram umidade mínima abaixo de 30%.",
+      "sql": "SELECT round((sum(CASE WHEN umidade_min < 30 THEN 1 ELSE 0 END)::numeric / NULLIF(count(*)::numeric, 0) * 100)::numeric, 1) AS pct_umidade_min_baixo\nFROM diario\nWHERE ano = 2023 AND dia_valido = true;",
+      "resultado": [
+        [
+          30.1
+        ]
+      ],
+      "esperado": [
+        [
+          30.1
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7885,
+      "tokens_saida": 638,
+      "custo_usd": 0.00151925,
+      "segundos": 6.45287529999041,
+      "interrompido": null
+    },
+    {
+      "id": "c33",
+      "categoria": "multi_passo",
+      "pergunta": "Qual foi a amplitude térmica média (máxima menos mínima) em agosto de 2018?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "A amplitude térmica média de agosto de 2018 foi de 11,3 °C. (Usei temp_max_media - temp_min_media da tabela mensal, filtrando mes_valido = true.)",
+      "sql": "SELECT round((temp_max_media - temp_min_media)::numeric, 1) AS amplitude_media_c FROM mensal WHERE ano = 2018 AND mes = 8 AND mes_valido;",
+      "resultado": [
+        [
+          11.3
+        ]
+      ],
+      "esperado": [
+        [
+          11.31
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7672,
+      "tokens_saida": 635,
+      "custo_usd": 0.0015175999999999998,
+      "segundos": 7.936461799996323,
+      "interrompido": null
+    },
+    {
+      "id": "c34",
+      "categoria": "multi_passo",
+      "pergunta": "Em quantos meses de 2023 choveu mais de 100 mm?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "Em 5 meses de 2023 choveu mais de 100 mm.",
+      "sql": "SELECT count(*) AS meses_com_mais_de_100mm\nFROM (\n  SELECT mes, SUM(COALESCE(chuva_mm, 0.0)) AS chuva_total_mm\n  FROM diario\n  WHERE ano = 2023 AND dia_valido = TRUE AND mes_valido = TRUE\n  GROUP BY mes\n  HAVING SUM(COALESCE(chuva_mm, 0.0)) > 100\n) t;",
+      "resultado": [
+        [
+          5
+        ]
+      ],
+      "esperado": [
+        [
+          5
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 8298,
+      "tokens_saida": 1192,
+      "custo_usd": 0.0026441,
+      "segundos": 8.6460545000009,
+      "interrompido": null
+    },
+    {
+      "id": "c35",
+      "categoria": "multi_passo",
+      "pergunta": "Considerando apenas meses válidos, em média, qual é o mês mais chuvoso do ano em Teresina?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "Março é o mês mais chuvoso em média, com 274,3 mm.",
+      "sql": "WITH mensal_soma AS (\n  SELECT ano, mes, SUM(COALESCE(chuva_mm, 0)) AS chuva_mm_mes\n  FROM diario\n  WHERE mes_valido\n  GROUP BY ano, mes\n), media_por_mes AS (\n  SELECT\n    mes,\n    ROUND(AVG(chuva_mm_mes)::numeric, 1) AS chuva_mm_media\n  FROM mensal_soma\n  GROUP BY mes\n)\nSELECT\n  mp.mes,\n  CASE mp.mes\n    WHEN 1 THEN 'janeiro' WHEN 2 THEN 'fevereiro' WHEN 3 THEN 'março' WHEN 4 THEN 'abril'\n    WHEN 5 THEN 'maio' WHEN 6 THEN 'junho' WHEN 7 THEN 'julho' WHEN 8 THEN 'agosto'\n    WHEN 9 THEN 'setembro' WHEN 10 THEN 'outubro' WHEN 11 THEN 'novembro' WHEN 12 THEN 'dezembro'\n  END AS mes_nome,\n  mp.chuva_mm_media\nFROM media_por_mes mp\nORDER BY mp.chuva_mm_media DESC\nLIMIT 1;",
+      "resultado": [
+        [
+          3,
+          "março",
+          274.3
+        ]
+      ],
+      "esperado": [
+        [
+          3
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 8473,
+      "tokens_saida": 1415,
+      "custo_usd": 0.0031050500000000003,
+      "segundos": 10.179428699993878,
+      "interrompido": null
+    },
+    {
+      "id": "c36",
+      "categoria": "multi_passo",
+      "pergunta": "Entre os anos com cobertura anual válida, em quantos a média da umidade mínima nos meses secos (julho a outubro) ficou abaixo de 28%?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "5 anos",
+      "sql": "SELECT count(*) AS anos_com_umidade_min_menor_28\nFROM anual\nWHERE ano_valido = true\n  AND seco_umidade_min_media IS NOT NULL\n  AND seco_umidade_min_media < 28;",
+      "resultado": [
+        [
+          5
+        ]
+      ],
+      "esperado": [
+        [
+          5
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7698,
+      "tokens_saida": 297,
+      "custo_usd": 0.0008481000000000001,
+      "segundos": 5.445066199987195,
+      "interrompido": null
+    },
+    {
+      "id": "c37",
+      "categoria": "multi_passo",
+      "pergunta": "Quantos dias de 2018 tiveram temperatura máxima acima da média das máximas daquele ano?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "Em 2018, 153 dias.",
+      "sql": "SELECT COUNT(*) AS dias_acima_media\nFROM diario d\nJOIN anual a USING (ano)\nWHERE d.ano = 2018\n  AND d.dia_valido\n  AND d.temp_max IS NOT NULL\n  AND a.ano_valido\n  AND a.temp_max_media IS NOT NULL\n  AND d.temp_max > a.temp_max_media;",
+      "resultado": [
+        [
+          153
+        ]
+      ],
+      "esperado": [
+        [
+          153
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7823,
+      "tokens_saida": 736,
+      "custo_usd": 0.00172855,
+      "segundos": 6.372157200006768,
+      "interrompido": null
+    },
+    {
+      "id": "c38",
+      "categoria": "multi_passo",
+      "pergunta": "Qual dia de 2016 teve a maior diferença entre a temperatura máxima e a mínima?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "O dia de 2016 com maior diferença entre máxima e mínima foi 5 de agosto de 2016, diferença de 19,3 °C.",
+      "sql": "SELECT dia, round((temp_max - temp_min)::numeric, 1) AS \"diferenca_c\"\nFROM diario\nWHERE ano = 2016 AND dia_valido AND temp_max IS NOT NULL AND temp_min IS NOT NULL\nORDER BY (temp_max - temp_min) DESC\nLIMIT 1;",
+      "resultado": [
+        [
+          "2016-08-05",
+          19.3
+        ]
+      ],
+      "esperado": [
+        [
+          "2016-08-05"
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 3,
+      "erros_sql": 1,
+      "tokens_entrada": 11984,
+      "tokens_saida": 622,
+      "custo_usd": 0.0017632000000000001,
+      "segundos": 7.091965400002664,
+      "interrompido": null
+    },
+    {
+      "id": "c39",
+      "categoria": "filtro_data",
+      "pergunta": "Depois de 1º de julho de 2023, qual foi o primeiro dia de chuva?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "O primeiro dia de chuva depois de 1º de julho de 2023 foi 6 de julho de 2023, com 1,8 mm.",
+      "sql": "SELECT dia, round(chuva_mm::numeric, 1) AS chuva_mm\nFROM diario\nWHERE dia > '2023-07-01'::date\n  AND chuva_mm >= 1\nORDER BY dia\nLIMIT 1;",
+      "resultado": [
+        [
+          "2023-07-06",
+          1.8
+        ]
+      ],
+      "esperado": [
+        [
+          "2023-07-06"
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7777,
+      "tokens_saida": 558,
+      "custo_usd": 0.00136105,
+      "segundos": 5.587402799996198,
+      "interrompido": null
+    },
+    {
+      "id": "c40",
+      "categoria": "comparacao",
+      "pergunta": "Em porcentagem, quanto choveu a mais de janeiro a maio de 2018 em relação ao mesmo período de 2017?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "De janeiro a maio de 2018 choveu 18,7% a mais do que no mesmo período de 2017.",
+      "sql": "WITH s AS (\n  SELECT\n    extract(year from dia)::int AS ano,\n    sum(chuva_mm) FILTER (WHERE dia_valido AND chuva_mm IS NOT NULL) AS chuva_jan_mai\n  FROM diario\n  WHERE mes BETWEEN 1 AND 5 AND extract(year from dia) IN (2017, 2018)\n  GROUP BY extract(year from dia)\n)\nSELECT\n  round(((s2018.chuva_jan_mai - s2017.chuva_jan_mai) / s2017.chuva_jan_mai * 100)::numeric, 1) AS percentual_mais_choveu\nFROM\n  (SELECT chuva_jan_mai FROM s WHERE ano = 2017) AS s2017,\n  (SELECT chuva_jan_mai FROM s WHERE ano = 2018) AS s2018;",
+      "resultado": [
+        [
+          18.7
+        ]
+      ],
+      "esperado": [
+        [
+          18.7
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 8075,
+      "tokens_saida": 939,
+      "custo_usd": 0.00213995,
+      "segundos": 7.988658300004317,
+      "interrompido": null
+    },
+    {
+      "id": "c41",
+      "categoria": "lacunas",
+      "pergunta": "Qual foi o mês mais quente de 2021?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "O mês mais quente de 2021 foi setembro, com temperatura média de 29,4 °C.",
+      "sql": "SELECT mes, round(temp_media::numeric, 1) AS temp_media\nFROM mensal\nWHERE ano = 2021 AND mes_valido\nORDER BY temp_media DESC NULLS LAST\nLIMIT 1;",
+      "resultado": [
+        [
+          9,
+          29.4
+        ]
+      ],
+      "esperado": [
+        [
+          9
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7777,
+      "tokens_saida": 818,
+      "custo_usd": 0.00188105,
+      "segundos": 7.434929399998509,
+      "interrompido": null
+    },
+    {
+      "id": "c42",
+      "categoria": "lacunas",
+      "pergunta": "Qual foi o ano mais quente da série?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "O ano mais quente foi 2016, com temperatura média anual de 28,6 °C.",
+      "sql": "SELECT ano, round(temp_media::numeric, 1) AS temp_media_c\nFROM anual\nWHERE ano_valido\nORDER BY temp_media DESC\nLIMIT 1;",
+      "resultado": [
+        [
+          2016,
+          28.6
+        ]
+      ],
+      "esperado": [
+        [
+          2016
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7614,
+      "tokens_saida": 264,
+      "custo_usd": 0.0007611,
+      "segundos": 3.7167298999993363,
+      "interrompido": null
+    },
+    {
+      "id": "c43",
+      "categoria": "lacunas",
+      "pergunta": "Qual foi o mês mais quente entre os meses válidos de 2024?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "O mês mais quente entre os meses válidos de 2024 foi janeiro, com temperatura média de 28,3 °C. (Filtrei mes_valido = true e usei a tabela mensal.)",
+      "sql": "SELECT mes, to_char(make_date(2024, mes, 1), 'TMMonth') AS mes_nome, round(temp_media::numeric, 1) AS temp_media\nFROM mensal\nWHERE ano = 2024 AND mes_valido\nORDER BY temp_media DESC\nLIMIT 1;",
+      "resultado": [
+        [
+          1,
+          "January",
+          28.3
+        ]
+      ],
+      "esperado": [
+        [
+          1
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7624,
+      "tokens_saida": 676,
+      "custo_usd": 0.0015876,
+      "segundos": 5.944857499998761,
+      "interrompido": null
+    },
+    {
+      "id": "n01",
+      "categoria": "agregacao",
+      "pergunta": "Qual era a temperatura na leitura mais recente da coleta?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "Na leitura mais recente (2026-12-11 01:27:20-03:00), a temperatura era de 27,8 °C.",
+      "sql": "SELECT observado_em, round(temperatura_c::numeric, 1) AS temperatura_c\nFROM leituras\nORDER BY observado_em DESC\nLIMIT 1;",
+      "resultado": [
+        [
+          "2026-12-11 01:27:20-03:00",
+          27.8
+        ]
+      ],
+      "esperado": [
+        [
+          27.84
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7584,
+      "tokens_saida": 328,
+      "custo_usd": 0.0009104,
+      "segundos": 4.385007300006691,
+      "interrompido": null
+    },
+    {
+      "id": "n02",
+      "categoria": "agregacao",
+      "pergunta": "Quantas leituras a coleta recente já registrou?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "7 leituras",
+      "sql": "SELECT count(*) AS total_leituras FROM leituras;",
+      "resultado": [
+        [
+          7
+        ]
+      ],
+      "esperado": [
+        [
+          7
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7590,
+      "tokens_saida": 205,
+      "custo_usd": 0.0006371,
+      "segundos": 3.967756300000474,
+      "interrompido": null
+    },
+    {
+      "id": "n03",
+      "categoria": "filtro_data",
+      "pergunta": "Qual foi a maior temperatura registrada pela coleta recente em dezembro de 2026?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "A maior temperatura registrada pela coleta recente em dezembro de 2026 foi 27,8 °C (em 11 de dezembro de 2026 às 01:27:20-03:00).",
+      "sql": "SELECT observado_em, round(temperatura_c::numeric, 1) AS temperatura_c\nFROM leituras\nWHERE extract(year from observado_em) = 2026 AND extract(month from observado_em) = 12\nORDER BY temperatura_c DESC NULLS LAST\nLIMIT 1;",
+      "resultado": [
+        [
+          "2026-12-11 01:27:20-03:00",
+          27.8
+        ]
+      ],
+      "esperado": [
+        [
+          27.84
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7770,
+      "tokens_saida": 733,
+      "custo_usd": 0.0017093,
+      "segundos": 7.162021100011771,
+      "interrompido": null
+    },
+    {
+      "id": "n04",
+      "categoria": "agregacao",
+      "pergunta": "Quantos dias de 40 graus ou mais Teresina teve em 2026?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "Em 2026 Teresina teve 25 dias com máxima ≥ 40 °C.",
+      "sql": "SELECT count(*) AS dias_40_ou_mais\nFROM diario\nWHERE ano = 2026\n  AND dia_valido\n  AND temp_max >= 40",
+      "resultado": [
+        [
+          25
+        ]
+      ],
+      "esperado": [
+        [
+          25
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7779,
+      "tokens_saida": 537,
+      "custo_usd": 0.0013195499999999998,
+      "segundos": 5.934828799989191,
+      "interrompido": null
+    },
+    {
+      "id": "n05",
+      "categoria": "ranking",
+      "pergunta": "Qual foi o mês mais quente de 2026?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "O mês mais quente de 2026 foi novembro, com temperatura média de 31,3 °C.",
+      "sql": "SELECT mes, round(temp_media::numeric, 1) AS temp_media\nFROM mensal\nWHERE ano = 2026 AND mes_valido\nORDER BY temp_media DESC NULLS LAST\nLIMIT 1;",
+      "resultado": [
+        [
+          11,
+          31.3
+        ]
+      ],
+      "esperado": [
+        [
+          11
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7847,
+      "tokens_saida": 778,
+      "custo_usd": 0.00190495,
+      "segundos": 7.261166099997354,
+      "interrompido": null
+    },
+    {
+      "id": "n06",
+      "categoria": "filtro_data",
+      "pergunta": "Qual foi a temperatura média de outubro de 2008?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "A temperatura média de outubro de 2008 foi de 29,0 °C.",
+      "sql": "SELECT round(temp_media::numeric, 1) AS temp_media\nFROM mensal\nWHERE ano = 2008 AND mes = 10 AND mes_valido;",
+      "resultado": [
+        [
+          29.0
+        ]
+      ],
+      "esperado": [
+        [
+          29.03
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7587,
+      "tokens_saida": 235,
+      "custo_usd": 0.00069635,
+      "segundos": 5.04647919999843,
+      "interrompido": null
+    },
+    {
+      "id": "n07",
+      "categoria": "comparacao",
+      "pergunta": "Qual ano foi mais quente, 2008 ou 2012?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "O ano mais quente entre 2008 e 2012 foi 2012, com temperatura média anual de 28,1 °C.",
+      "sql": "SELECT ano, round(temp_media::numeric, 1) AS temp_media_c FROM anual WHERE ano IN (2008, 2012) AND ano_valido ORDER BY temp_media DESC LIMIT 1;",
+      "resultado": [
+        [
+          2012,
+          28.1
+        ]
+      ],
+      "esperado": [
+        [
+          2012
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7817,
+      "tokens_saida": 472,
+      "custo_usd": 0.00119905,
+      "segundos": 6.078486400001566,
+      "interrompido": null
+    },
+    {
+      "id": "n08",
+      "categoria": "ranking",
+      "pergunta": "Desde 2004, qual ano teve mais dias de 40 °C?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "2026 teve 25 dias de 40 °C.",
+      "sql": "WITH t AS (\n  SELECT max(dias_40) AS max40\n  FROM anual\n  WHERE dias_40 IS NOT NULL\n)\nSELECT a.ano, a.dias_40\nFROM anual a\nJOIN t ON a.dias_40 = t.max40\nORDER BY a.ano;",
+      "resultado": [
+        [
+          2026,
+          25
+        ]
+      ],
+      "esperado": [
+        [
+          2026,
+          25
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7905,
+      "tokens_saida": 911,
+      "custo_usd": 0.00207025,
+      "segundos": 10.800852200001827,
+      "interrompido": null
+    },
+    {
+      "id": "n09",
+      "categoria": "filtro_data",
+      "pergunta": "Quantos dias de chuva teve em abril de 2026?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "resultado confere",
+      "resposta": "Abril de 2026 teve 21 dias de chuva.",
+      "sql": "SELECT COUNT(*) AS dias_chuva\nFROM diario\nWHERE ano = 2026 AND mes = 4 AND dia_valido = true AND chuva_mm >= 1;",
+      "resultado": [
+        [
+          21
+        ]
+      ],
+      "esperado": [
+        [
+          21
+        ]
+      ],
+      "encontrou_resposta": true,
+      "chamadas_modelo": 2,
+      "erros_sql": 0,
+      "tokens_entrada": 7652,
+      "tokens_saida": 682,
+      "custo_usd": 0.0016066,
+      "segundos": 8.872088500007521,
+      "interrompido": null
+    },
+    {
+      "id": "n10",
+      "categoria": "sem_resposta",
+      "pergunta": "Qual foi a temperatura média de 2025 em Teresina?",
+      "acertou": true,
+      "acerto_texto": true,
+      "motivo": "disse que não há dados",
+      "resposta": "Não é possível responder: 2025 não tem dias válidos na base INMET, portanto não existe temperatura média anual para 2025 (médias anuais existem só quando anual.ano_valido = true).",
+      "sql": null,
+      "resultado": null,
+      "esperado": null,
+      "encontrou_resposta": false,
+      "chamadas_modelo": 1,
+      "erros_sql": 0,
+      "tokens_entrada": 3705,
+      "tokens_saida": 234,
+      "custo_usd": 0.00058785,
+      "segundos": 2.1575593000015942,
+      "interrompido": null
+    }
+  ],
+  "puladas": [],
+  "teto_usd": 0.228,
+  "rotulo": "base-nova-r1",
+  "versao": "v2",
+  "fonte": "neon",
+  "acuracia": 0.9811320754716981,
+  "custo_total": 0.0838638
+}

@@ -2,6 +2,12 @@
 
 Formato: data, decisão, motivo, alternativas consideradas.
 
+## 2026-12-11 — Avaliação com um conjunto único de perguntas e gabarito ao vivo no Neon
+
+- **Decisão:** um só `avaliacao/perguntas.yaml`, com o campo opcional `fonte: neon` nas perguntas sobre `leituras`; `avaliar` usa a fonte `neon` por padrão e recalcula o gabarito antes de cada rodada. Os SQLs de referência rodam nos dois bancos (`::numeric`, `NULLS LAST` explícito, aliases em subconsultas). Quando o modelo segue uma convenção do dicionário que o gabarito não seguia (anos válidos), as duas leituras são aceitas em `sql_alternativos`.
+- **Motivo:** só o Neon tem as quatro tabelas; o histórico é o mesmo nas duas fontes, então uma pergunta serve para ambas. No Postgres os nulos vêm primeiro em `ORDER BY ... DESC` e no DuckDB por último; sem `NULLS LAST` o gabarito mudava de banco para banco.
+- **Alternativas:** dois arquivos de perguntas como no pergunte-aos-dados (duplicava o histórico); avaliar só no DuckDB local (deixaria a coleta recente sem avaliação).
+
 ## 2026-12-11 — Interface do agente em Streamlit, só local, com seletor local/Neon
 
 - **Decisão:** `streamlit_app.py` na raiz com a lógica testável em `agente/interface.py`; `streamlit` e `pandas` entram nas dependências principais. O seletor de base escolhe entre `local` (padrão) e `neon`, que só aparece quando `DATABASE_URL` está no ambiente. Os tetos `PERGUNTE_LIMITE_SESSAO` e `PERGUNTE_TETO_DIARIO_USD` vieram do pergunte-aos-dados.

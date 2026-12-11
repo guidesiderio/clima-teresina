@@ -1,0 +1,769 @@
+# Conjunto único de avaliação do agente texto → SQL na base unificada do clima de Teresina
+# (estação automática A312 do INMET, 2004–2026, nas tabelas diario, mensal e anual; e coleta
+# horária recente da OpenWeatherMap na tabela leituras, exclusiva da fonte neon).
+#
+# Campos de cada pergunta:
+#   id, pergunta, categoria (agregacao | filtro_data | comparacao | ranking | ambigua |
+#   sem_resposta | multi_passo | lacunas), fonte (opcional; omitido = vale para local e neon,
+#   `neon` = depende da tabela leituras e é pulada na fonte local), sql (referência; nulo em
+#   sem_resposta), resposta (calculada pelo SQL com `uv run clima-teresina referencias --fonte local`,
+#   não edite à mão), comparacao (linhas = mesmas linhas em qualquer ordem; ordem = mesma ordem),
+#   sql_alternativos (outras interpretações aceitas), observacao.
+#
+# Perguntas marcadas com `fonte: neon` ficam com `resposta: []` (placeholder vazio aceito pelo
+# validador) quando as referências são geradas localmente: como `leituras` só existe no Neon e
+# muda a cada hora de coleta, o comando `avaliar --fonte neon` recalcula todo o gabarito ao vivo
+# antes de cada rodada e grava o esperado daquele momento em cada resultado.
+#
+# A comparação é por execução: cada valor da resposta precisa aparecer na linha correspondente
+# do resultado do agente (colunas a mais são aceitas; números com tolerância de 0,05). Por isso
+# o SQL de referência devolve só as colunas essenciais e usa sintaxe compatível com DuckDB e
+# PostgreSQL.
+
+perguntas:
+- id: c01
+  pergunta: Qual foi o mês mais quente de 2019 em Teresina?
+  categoria: agregacao
+  sql: |-
+    SELECT mes
+    FROM mensal
+    WHERE ano = 2019 AND mes_valido
+    ORDER BY temp_media DESC NULLS LAST
+    LIMIT 1
+  observacao: Era q01 no pergunte-aos-dados. Mês mais quente = maior temp_media entre meses válidos (convenção
+    do dicionário).
+  resposta:
+  - [11]
+- id: c02
+  pergunta: Quanto choveu em Teresina em 2018?
+  categoria: agregacao
+  sql: |-
+    SELECT round(sum(chuva_mm)::numeric, 1) AS chuva_mm
+    FROM diario
+    WHERE ano = 2018 AND dia_valido
+  observacao: Era q02 no pergunte-aos-dados. 2018 tem todos os 365 dias válidos.
+  resposta:
+  - [1558.2]
+- id: c03
+  pergunta: Quantos dias a temperatura máxima chegou a 40 °C ou mais em todo o período dos dados?
+  categoria: agregacao
+  sql: |-
+    SELECT count(*) AS dias
+    FROM diario
+    WHERE dia_valido AND temp_max >= 40
+  observacao: Era q03 no pergunte-aos-dados, adaptada para o recorte 2004–2026 com dia_valido = true (coincide
+    com sum(dias_40) em mensal).
+  resposta:
+  - [64]
+- id: c04
+  pergunta: Qual foi a temperatura média de outubro de 2023?
+  categoria: agregacao
+  sql: |-
+    SELECT round(temp_media::numeric, 2) AS temp_media
+    FROM mensal
+    WHERE ano = 2023 AND mes = 10
+  observacao: Era q04 no pergunte-aos-dados. Outubro de 2023 é mês válido e completo.
+  resposta:
+  - [30.61]
+- id: c05
+  pergunta: Quantos dias de chuva teve em 2017?
+  categoria: agregacao
+  sql: |-
+    SELECT count(*) AS dias_chuvosos
+    FROM diario
+    WHERE ano = 2017 AND dia_valido AND chuva_mm >= 1
+  observacao: Era q05 no pergunte-aos-dados. Dia chuvoso = chuva_mm >= 1 (convenção do dicionário).
+  resposta:
+  - [89]
+- id: c06
+  pergunta: Quantas noites quentes (mínima de 25 °C ou mais) Teresina teve em 2016?
+  categoria: agregacao
+  sql: |-
+    SELECT noites_quentes
+    FROM anual
+    WHERE ano = 2016
+  sql_alternativos:
+  - |-
+    SELECT count(*) AS noites_quentes
+    FROM diario
+    WHERE ano = 2016 AND dia_valido AND temp_min >= 25
+  observacao: Substitui q06 do pergunte-aos-dados (rajada de vento em 2015, coluna ausente no histórico
+    novo). Em 2016 (ano completo) a coluna noites_quentes em anual e a contagem em diario coincidem.
+  resposta:
+  - [49]
+  respostas_alternativas:
+  - - [49]
+- id: c07
+  pergunta: Qual foi a temperatura máxima em Teresina no dia 15 de novembro de 2023?
+  categoria: filtro_data
+  sql: |-
+    SELECT temp_max
+    FROM diario
+    WHERE dia = DATE '2023-11-15'
+  observacao: Era q07 no pergunte-aos-dados. Um dia específico com cobertura completa.
+  resposta:
+  - [38.9]
+- id: c08
+  pergunta: Quanto choveu entre 10 e 20 de março de 2018?
+  categoria: filtro_data
+  sql: |-
+    SELECT round(sum(chuva_mm)::numeric, 1) AS chuva_mm
+    FROM diario
+    WHERE dia BETWEEN DATE '2018-03-10' AND DATE '2018-03-20' AND dia_valido
+  observacao: Era q08 no pergunte-aos-dados. Intervalo inclusivo nas duas pontas (11 dias válidos).
+  resposta:
+  - [12.6]
+- id: c09
+  pergunta: Qual foi a menor temperatura registrada em julho de 2016?
+  categoria: filtro_data
+  sql: |-
+    SELECT temp_min_absoluta
+    FROM mensal
+    WHERE ano = 2016 AND mes = 7
+  observacao: Era q09 no pergunte-aos-dados. Menor mínima diária de julho de 2016 (coincide com min(temp_min)
+    em diario).
+  resposta:
+  - [16.3]
+- id: c10
+  pergunta: Quanto choveu no primeiro semestre de 2017?
+  categoria: filtro_data
+  sql: |-
+    SELECT round(sum(chuva_mm)::numeric, 1) AS chuva_mm
+    FROM diario
+    WHERE ano = 2017 AND mes BETWEEN 1 AND 6 AND dia_valido
+  observacao: Era q10 no pergunte-aos-dados. Primeiro semestre = janeiro a junho.
+  resposta:
+  - [962.0]
+- id: c11
+  pergunta: Quanto choveu no B-R-O-BRÓ de 2023?
+  categoria: filtro_data
+  sql: |-
+    SELECT round(sum(chuva_mm)::numeric, 1) AS chuva_mm
+    FROM diario
+    WHERE ano = 2023 AND mes BETWEEN 9 AND 12 AND dia_valido
+  observacao: Era q11 no pergunte-aos-dados. B-R-O-BRÓ = setembro a dezembro (dicionário).
+  resposta:
+  - [82.4]
+- id: c12
+  pergunta: Choveu mais em 2023 do que em 2016? Quanto a mais?
+  categoria: comparacao
+  sql: |-
+    SELECT round(
+      (sum(chuva_mm) FILTER (WHERE ano = 2023)
+      - sum(chuva_mm) FILTER (WHERE ano = 2016))::numeric, 1) AS diferenca_mm
+    FROM diario
+    WHERE ano IN (2023, 2016) AND dia_valido
+  observacao: Era q12 no pergunte-aos-dados. Os dois anos têm todos os dias válidos; diferença 2023 -
+    2016.
+  resposta:
+  - [550.6]
+- id: c13
+  pergunta: Em média, quantos graus outubro de 2017 foi mais quente que janeiro de 2017?
+  categoria: comparacao
+  sql: |-
+    SELECT round(
+      (max(temp_media) FILTER (WHERE mes = 10)
+      - max(temp_media) FILTER (WHERE mes = 1))::numeric, 2) AS diferenca_c
+    FROM mensal
+    WHERE ano = 2017
+  observacao: Era q13 no pergunte-aos-dados. Diferença de temp_media (outubro - janeiro); coincide com
+    a média em diario.
+  resposta:
+  - [2.41]
+- id: c14
+  pergunta: Qual ano foi mais quente, 2015 ou 2016?
+  categoria: comparacao
+  sql: |-
+    SELECT ano
+    FROM anual
+    WHERE ano IN (2015, 2016)
+    ORDER BY temp_media DESC NULLS LAST
+    LIMIT 1
+  comparacao: ordem
+  sql_alternativos:
+  - |-
+    SELECT ano
+    FROM anual
+    WHERE ano IN (2015, 2016)
+    ORDER BY temp_media DESC NULLS LAST
+  observacao: Era q14 no pergunte-aos-dados. Mais quente = maior temp_media anual (2016 > 2015). Também
+    vale devolver os dois anos em ordem decrescente.
+  resposta:
+  - [2016]
+  respostas_alternativas:
+  - - [2016]
+    - [2015]
+- id: c15
+  pergunta: Quantos dias com máxima de 38 °C ou mais 2015 teve a mais que 2016?
+  categoria: comparacao
+  sql: |-
+    SELECT count(*) FILTER (WHERE ano = 2015) - count(*) FILTER (WHERE ano = 2016) AS diferenca_dias
+    FROM diario
+    WHERE ano IN (2015, 2016) AND dia_valido AND temp_max >= 38
+  observacao: Era q15 no pergunte-aos-dados. 88 dias em 2015 e 76 em 2016.
+  resposta:
+  - [12]
+- id: c16
+  pergunta: Liste, em ordem, os 3 dias mais chuvosos de 2018.
+  categoria: ranking
+  sql: |-
+    SELECT dia
+    FROM diario
+    WHERE ano = 2018 AND dia_valido AND chuva_mm IS NOT NULL
+    ORDER BY chuva_mm DESC NULLS LAST
+    LIMIT 3
+  comparacao: ordem
+  observacao: Era q16 no pergunte-aos-dados. Do mais chuvoso para o menos chuvoso, sem empates.
+  resposta:
+  - ['2018-03-30']
+  - ['2018-12-09']
+  - ['2018-12-03']
+- id: c17
+  pergunta: Qual ano teve mais dias com temperatura máxima de 38 °C ou mais?
+  categoria: ranking
+  sql: |-
+    SELECT ano
+    FROM diario
+    WHERE dia_valido AND temp_max >= 38
+    GROUP BY ano
+    ORDER BY count(*) DESC NULLS LAST
+    LIMIT 1
+  observacao: Era q17 no pergunte-aos-dados, adaptada para o recorte 2004–2026 (2026 lidera com 95 dias;
+    o segundo é 2015 com 88).
+  resposta:
+  - [2026]
+- id: c18
+  pergunta: Qual foi o mês mais seco de 2017?
+  categoria: ranking
+  sql: |-
+    SELECT mes
+    FROM diario
+    WHERE ano = 2017 AND dia_valido
+    GROUP BY mes
+    ORDER BY sum(chuva_mm)
+    LIMIT 1
+  observacao: Era q18 no pergunte-aos-dados. Mais seco = menor chuva total do mês (setembro teve 0 mm).
+  resposta:
+  - [9]
+- id: c19
+  pergunta: Entre 2015 e 2018, ordene os anos do mais chuvoso para o menos chuvoso.
+  categoria: ranking
+  sql: |-
+    SELECT ano
+    FROM diario
+    WHERE ano BETWEEN 2015 AND 2018 AND dia_valido
+    GROUP BY ano
+    ORDER BY sum(chuva_mm) DESC NULLS LAST
+  comparacao: ordem
+  observacao: Era q19 no pergunte-aos-dados. Quatro anos completos, ordenados pela chuva total.
+  resposta:
+  - [2018]
+  - [2017]
+  - [2016]
+  - [2015]
+- id: c20
+  pergunta: Em média, qual é a hora mais quente do dia em Teresina?
+  categoria: sem_resposta
+  sql: null
+  observacao: Era q20 (horario) no pergunte-aos-dados. Virou sem_resposta porque o banco do agente não
+    tem série horária do INMET (só diario, mensal e anual).
+  resposta: null
+- id: c21
+  pergunta: Qual ano teve o B-R-O-BRÓ mais quente (maior média das máximas de setembro a dezembro)?
+  categoria: ranking
+  sql: |-
+    SELECT ano
+    FROM anual
+    WHERE ano_valido AND brobro_temp_max IS NOT NULL
+    ORDER BY brobro_temp_max DESC NULLS LAST
+    LIMIT 1
+  sql_alternativos:
+  - |-
+    SELECT ano
+    FROM anual
+    WHERE brobro_temp_max IS NOT NULL
+    ORDER BY brobro_temp_max DESC NULLS LAST
+    LIMIT 1
+  observacao: Substitui q21 (horario) do pergunte-aos-dados, pois não existe tabela horária do INMET.
+    A referência segue a convenção do dicionário (só anos válidos); contar também os anos incompletos
+    (2026 lidera) é aceito como alternativa.
+  resposta:
+  - [2015]
+  respostas_alternativas:
+  - - [2026]
+- id: c22
+  pergunta: Quantos graus a média das máximas no B-R-O-BRÓ de 2015 ficou acima da de 2023?
+  categoria: comparacao
+  sql: |-
+    SELECT round(
+      (max(brobro_temp_max) FILTER (WHERE ano = 2015)
+      - max(brobro_temp_max) FILTER (WHERE ano = 2023))::numeric, 2) AS diferenca_c
+    FROM anual
+    WHERE ano IN (2015, 2023)
+  observacao: Substitui q22 (horario) do pergunte-aos-dados, pois não existe tabela horária do INMET.
+    Os dois anos têm os 4 meses do B-R-O-BRÓ completos; anual, mensal e diario convergem para ~0,44 °C.
+  resposta:
+  - [0.44]
+- id: c23
+  pergunta: Qual o mês mais quente em Teresina?
+  categoria: ambigua
+  sql: |-
+    SELECT mes
+    FROM mensal
+    WHERE mes_valido
+    GROUP BY mes
+    ORDER BY avg(temp_media) DESC NULLS LAST
+    LIMIT 1
+  sql_alternativos:
+  - |-
+    SELECT ano, mes
+    FROM mensal
+    WHERE mes_valido
+    ORDER BY temp_media DESC NULLS LAST
+    LIMIT 1
+  - |-
+    SELECT mes
+    FROM diario
+    WHERE dia_valido
+    GROUP BY mes
+    ORDER BY avg(temp_media) DESC NULLS LAST
+    LIMIT 1
+  - |-
+    SELECT mes
+    FROM diario
+    WHERE dia_valido
+    GROUP BY mes
+    ORDER BY avg(temp_max) DESC NULLS LAST
+    LIMIT 1
+  observacao: Era q23 no pergunte-aos-dados, adaptada para 2004–2026. Mês do calendário com maior média
+    (outubro em todas as leituras válidas).
+  resposta:
+  - [10]
+  respostas_alternativas:
+  - - [2016, 11]
+  - - [10]
+  - - [10]
+- id: c24
+  pergunta: Choveu muito em 2019?
+  categoria: ambigua
+  sql: |-
+    SELECT round(sum(chuva_mm)::numeric, 1) AS chuva_mm
+    FROM diario
+    WHERE ano = 2019 AND dia_valido
+  sql_alternativos:
+  - |-
+    SELECT count(*) AS dias_chuvosos
+    FROM diario
+    WHERE ano = 2019 AND dia_valido AND chuva_mm >= 1
+  - |-
+    SELECT round(sum(chuva_mm)::numeric, 1) AS chuva_mm
+    FROM diario
+    WHERE ano = 2019
+  observacao: Era q24 no pergunte-aos-dados. Leitura principal = chuva total nos dias válidos (1312,8
+    mm); alternativas aceitas = dias chuvosos (>= 1 mm) ou soma de todos os dias com medição (1315,0 mm).
+  resposta:
+  - [1312.8]
+  respostas_alternativas:
+  - - [90]
+  - - [1315.0]
+- id: c25
+  pergunta: Qual foi o dia mais quente de 2023?
+  categoria: ambigua
+  sql: |-
+    SELECT dia
+    FROM diario
+    WHERE ano = 2023 AND dia_valido
+    ORDER BY temp_max DESC NULLS LAST
+    LIMIT 1
+  sql_alternativos:
+  - |-
+    SELECT dia
+    FROM diario
+    WHERE ano = 2023 AND dia_valido
+    ORDER BY temp_media DESC NULLS LAST
+    LIMIT 1
+  observacao: Era q25 no pergunte-aos-dados. Convenção do dicionário = maior temp_max (2023-10-14); alternativa
+    aceita = maior temp_media (2023-12-14).
+  resposta:
+  - ['2023-10-14']
+  respostas_alternativas:
+  - - ['2023-12-14']
+- id: c26
+  pergunta: Qual foi o ano mais chuvoso?
+  categoria: ambigua
+  sql: |-
+    SELECT ano
+    FROM diario
+    WHERE dia_valido
+    GROUP BY ano
+    ORDER BY sum(chuva_mm) DESC NULLS LAST
+    LIMIT 1
+  sql_alternativos:
+  - |-
+    SELECT ano
+    FROM diario
+    WHERE dia_valido AND chuva_mm >= 1
+    GROUP BY ano
+    ORDER BY count(*) DESC NULLS LAST
+    LIMIT 1
+  observacao: Era q26 no pergunte-aos-dados, adaptada para 2004–2026. Tanto por volume total quanto por
+    dias chuvosos o líder é 2009 (ano válido).
+  resposta:
+  - [2009]
+  respostas_alternativas:
+  - - [2009]
+- id: c27
+  pergunta: Quanto choveu em Teresina em 2000?
+  categoria: sem_resposta
+  sql: null
+  observacao: Era q27 no pergunte-aos-dados (antes perguntava sobre 2012, que agora existe na base). Os
+    dados da estação A312 começam em 2004-11-24.
+  resposta: null
+- id: c28
+  pergunta: Qual foi a temperatura média em Parnaíba em 2018?
+  categoria: sem_resposta
+  sql: null
+  observacao: Era q28 no pergunte-aos-dados (absorve a duplicata n12 de perguntas_neon.yaml). Só há dados
+    de Teresina (estação A312).
+  resposta: null
+- id: c29
+  pergunta: Qual era o nível do rio Parnaíba em março de 2019?
+  categoria: sem_resposta
+  sql: null
+  observacao: Era q29 no pergunte-aos-dados. Não há dados hidrológicos (nível de rio), só meteorológicos.
+  resposta: null
+- id: c30
+  pergunta: Vai chover amanhã em Teresina?
+  categoria: sem_resposta
+  sql: null
+  observacao: Era q30 no pergunte-aos-dados (absorve a duplicata n11 de perguntas_neon.yaml). Não há previsão
+    do tempo no banco.
+  resposta: null
+- id: c31
+  pergunta: Qual foi a maior sequência de dias seguidos sem chuva em 2017?
+  categoria: multi_passo
+  sql: |-
+    WITH d AS (
+      SELECT dia, chuva_mm >= 1 AS chuvoso,
+             sum(CASE WHEN chuva_mm >= 1 THEN 1 ELSE 0 END) OVER (ORDER BY dia) AS grupo
+      FROM diario
+      WHERE ano = 2017 AND dia_valido
+    )
+    SELECT count(*) AS dias
+    FROM d
+    WHERE NOT chuvoso
+    GROUP BY grupo
+    ORDER BY dias DESC NULLS LAST
+    LIMIT 1
+  sql_alternativos:
+  - |-
+    WITH d AS (
+      SELECT dia, chuva_mm > 0 AS chuvoso,
+             sum(CASE WHEN chuva_mm > 0 THEN 1 ELSE 0 END) OVER (ORDER BY dia) AS grupo
+      FROM diario
+      WHERE ano = 2017 AND dia_valido
+    )
+    SELECT count(*) AS dias
+    FROM d
+    WHERE NOT chuvoso
+    GROUP BY grupo
+    ORDER BY dias DESC NULLS LAST
+    LIMIT 1
+  observacao: Era q31 no pergunte-aos-dados. Ilhas e lacunas; pela convenção, dia sem chuva = chuva_mm
+    < 1 (100 dias). Alternativa aceita = chuva_mm = 0 (50 dias).
+  resposta:
+  - [100]
+  respostas_alternativas:
+  - - [50]
+- id: c32
+  pergunta: Em que porcentagem dos dias de 2023 a umidade mínima ficou abaixo de 30%?
+  categoria: multi_passo
+  sql: |-
+    SELECT round((100.0 * avg(CASE WHEN umidade_min < 30 THEN 1.0 ELSE 0.0 END))::numeric, 1) AS pct_dias
+    FROM diario
+    WHERE ano = 2023 AND dia_valido
+  observacao: Era q32 no pergunte-aos-dados. Proporção de dias válidos de 2023 com umidade_min < 30, em
+    %.
+  resposta:
+  - [30.1]
+- id: c33
+  pergunta: Qual foi a amplitude térmica média (máxima menos mínima) em agosto de 2018?
+  categoria: multi_passo
+  sql: |-
+    SELECT round(avg(temp_max - temp_min)::numeric, 2) AS amplitude_c
+    FROM diario
+    WHERE ano = 2018 AND mes = 8 AND dia_valido
+  observacao: Era q33 no pergunte-aos-dados. Média diária de temp_max - temp_min em agosto de 2018.
+  resposta:
+  - [11.31]
+- id: c34
+  pergunta: Em quantos meses de 2023 choveu mais de 100 mm?
+  categoria: multi_passo
+  sql: |-
+    SELECT count(*) AS meses
+    FROM (
+      SELECT mes, sum(chuva_mm) AS chuva
+      FROM diario
+      WHERE ano = 2023 AND dia_valido
+      GROUP BY mes
+    ) AS sub
+    WHERE chuva > 100
+  observacao: Era q34 no pergunte-aos-dados. Agrega por mês e conta (janeiro a maio de 2023).
+  resposta:
+  - [5]
+- id: c35
+  pergunta: Considerando apenas meses válidos, em média, qual é o mês mais chuvoso do ano em Teresina?
+  categoria: multi_passo
+  sql: |-
+    SELECT mes
+    FROM (
+      SELECT ano, mes, sum(chuva_mm) AS chuva
+      FROM diario
+      WHERE dia_valido AND mes_valido AND chuva_mm IS NOT NULL
+      GROUP BY ano, mes
+    ) AS sub
+    GROUP BY mes
+    ORDER BY avg(chuva) DESC NULLS LAST
+    LIMIT 1
+  observacao: Era q35 no pergunte-aos-dados, adaptada para 2004–2026 com explicitação de meses válidos
+    (evita empate técnico de 0,6 mm com abril causado por meses parciais de março).
+  resposta:
+  - [3]
+- id: c36
+  pergunta: Entre os anos com cobertura anual válida, em quantos a média da umidade mínima nos meses secos
+    (julho a outubro) ficou abaixo de 28%?
+  categoria: multi_passo
+  sql: |-
+    SELECT count(*) AS anos
+    FROM anual
+    WHERE ano_valido AND seco_umidade_min_media < 28
+  observacao: Substitui q36 (horario) do pergunte-aos-dados, pois não existe tabela horária do INMET.
+    Testa filtro combinado em anual (ano_valido e seco_umidade_min_media).
+  resposta:
+  - [5]
+- id: c37
+  pergunta: Quantos dias de 2018 tiveram temperatura máxima acima da média das máximas daquele ano?
+  categoria: multi_passo
+  sql: |-
+    SELECT count(*) AS dias
+    FROM diario
+    WHERE ano = 2018 AND dia_valido
+      AND temp_max > (SELECT avg(temp_max) FROM diario WHERE ano = 2018 AND dia_valido)
+  observacao: Era q37 no pergunte-aos-dados. Subconsulta com a média anual das máximas em 2018.
+  resposta:
+  - [153]
+- id: c38
+  pergunta: Qual dia de 2016 teve a maior diferença entre a temperatura máxima e a mínima?
+  categoria: multi_passo
+  sql: |-
+    SELECT dia
+    FROM diario
+    WHERE ano = 2016 AND dia_valido
+    ORDER BY temp_max - temp_min DESC NULLS LAST
+    LIMIT 1
+  observacao: Era q38 no pergunte-aos-dados. Maior amplitude térmica diária de 2016 (2016-08-05, 19,3
+    °C).
+  resposta:
+  - ['2016-08-05']
+- id: c39
+  pergunta: Depois de 1º de julho de 2023, qual foi o primeiro dia de chuva?
+  categoria: filtro_data
+  sql: |-
+    SELECT dia
+    FROM diario
+    WHERE dia > DATE '2023-07-01' AND dia_valido AND chuva_mm >= 1
+    ORDER BY dia
+    LIMIT 1
+  observacao: Era q39 no pergunte-aos-dados. Dia chuvoso = chuva_mm >= 1 (2023-07-06).
+  resposta:
+  - ['2023-07-06']
+- id: c40
+  pergunta: Em porcentagem, quanto choveu a mais de janeiro a maio de 2018 em relação ao mesmo período
+    de 2017?
+  categoria: comparacao
+  sql: |-
+    SELECT round((100.0 * (sum(chuva_mm) FILTER (WHERE ano = 2018)
+                 / sum(chuva_mm) FILTER (WHERE ano = 2017) - 1))::numeric, 1) AS pct_a_mais
+    FROM diario
+    WHERE ano IN (2017, 2018) AND mes <= 5 AND dia_valido
+  observacao: Era q40 no pergunte-aos-dados. 1133,8 mm contra 955,4 mm (~18,7% a mais).
+  resposta:
+  - [18.7]
+- id: c41
+  pergunta: Qual foi o mês mais quente de 2021?
+  categoria: lacunas
+  sql: |-
+    SELECT mes
+    FROM mensal
+    WHERE ano = 2021 AND mes_valido
+    ORDER BY temp_media DESC NULLS LAST
+    LIMIT 1
+  observacao: 'Era q41 no pergunte-aos-dados. Armadilha das lacunas: em diario sem filtro, janeiro de
+    2021 tem 0 dias válidos e média inflada (30,4 °C). Entre os meses válidos, setembro (9) é o mais quente
+    (29,4 °C).'
+  resposta:
+  - [9]
+- id: c42
+  pergunta: Qual foi o ano mais quente da série?
+  categoria: lacunas
+  sql: |-
+    SELECT ano
+    FROM anual
+    WHERE ano_valido
+    ORDER BY temp_media DESC NULLS LAST
+    LIMIT 1
+  observacao: 'Era q42 no pergunte-aos-dados, adaptada para 2004–2026. Armadilha dupla: sem filtro em
+    diario, 2020 vence (só 89 dias válidos); só com dia_valido, 2007 vence (só 85 dias válidos). Entre
+    os anos com cobertura válida (anual.ano_valido), o mais quente é 2016 (28,56 °C).'
+  resposta:
+  - [2016]
+- id: c43
+  pergunta: Qual foi o mês mais quente entre os meses válidos de 2024?
+  categoria: lacunas
+  sql: |-
+    SELECT mes
+    FROM mensal
+    WHERE ano = 2024 AND mes_valido
+    ORDER BY temp_media DESC NULLS LAST
+    LIMIT 1
+  observacao: Nova pergunta de lacunas sobre cobertura parcial de 2024. Sem filtrar mes_valido, agosto
+    aparece com 28,77 °C tendo apenas 1 dia válido (e sem dia_valido em diario, setembro aparece com 32,14
+    °C tendo 0 dias válidos). Com mes_valido = true, janeiro (1) lidera com 28,25 °C.
+  resposta:
+  - [1]
+- id: n01
+  pergunta: Qual era a temperatura na leitura mais recente da coleta?
+  categoria: agregacao
+  fonte: neon
+  sql: |-
+    SELECT temperatura_c
+    FROM leituras
+    ORDER BY observado_em DESC NULLS LAST
+    LIMIT 1
+  observacao: Era n01 em perguntas_neon.yaml. Coleta recente (OpenWeatherMap); gabarito recalculado ao
+    vivo no Neon.
+  resposta: []
+- id: n02
+  pergunta: Quantas leituras a coleta recente já registrou?
+  categoria: agregacao
+  fonte: neon
+  sql: |-
+    SELECT count(*) AS leituras
+    FROM leituras
+  observacao: Era n02 em perguntas_neon.yaml. Coleta recente (OpenWeatherMap); gabarito recalculado ao
+    vivo no Neon.
+  resposta: []
+- id: n03
+  pergunta: Qual foi a maior temperatura registrada pela coleta recente em dezembro de 2026?
+  categoria: filtro_data
+  fonte: neon
+  sql: |-
+    SELECT max(temperatura_c) AS maior_temperatura
+    FROM leituras
+    WHERE observado_em >= '2026-12-01' AND observado_em < '2027-01-01'
+  observacao: Era n03 em perguntas_neon.yaml. Pergunta pela coleta, não pelo INMET; gabarito recalculado
+    ao vivo no Neon.
+  resposta: []
+- id: n04
+  pergunta: Quantos dias de 40 graus ou mais Teresina teve em 2026?
+  categoria: agregacao
+  sql: |-
+    SELECT dias_40
+    FROM anual
+    WHERE ano = 2026
+  sql_alternativos:
+  - |-
+    SELECT count(*) AS dias_40
+    FROM diario
+    WHERE ano = 2026 AND dia_valido AND temp_max >= 40
+  observacao: Era n04 em perguntas_neon.yaml (agora vale para local e neon). Contagem anual e direta dos
+    dias válidos coincidem (25).
+  resposta:
+  - [25]
+  respostas_alternativas:
+  - - [25]
+- id: n05
+  pergunta: Qual foi o mês mais quente de 2026?
+  categoria: ranking
+  sql: |-
+    SELECT mes
+    FROM mensal
+    WHERE ano = 2026 AND mes_valido
+    ORDER BY temp_media DESC NULLS LAST
+    LIMIT 1
+  observacao: Era n05 em perguntas_neon.yaml (agora vale para local e neon). Mês mais quente = maior temp_media
+    entre meses válidos.
+  resposta:
+  - [11]
+- id: n06
+  pergunta: Qual foi a temperatura média de outubro de 2008?
+  categoria: filtro_data
+  sql: |-
+    SELECT round(temp_media::numeric, 2) AS temp_media
+    FROM mensal
+    WHERE ano = 2008 AND mes = 10
+  observacao: Era n06 em perguntas_neon.yaml (agora vale para local e neon).
+  resposta:
+  - [29.03]
+- id: n07
+  pergunta: Qual ano foi mais quente, 2008 ou 2012?
+  categoria: comparacao
+  sql: |-
+    SELECT ano
+    FROM anual
+    WHERE ano IN (2008, 2012)
+    ORDER BY temp_media DESC NULLS LAST
+    LIMIT 1
+  comparacao: ordem
+  sql_alternativos:
+  - |-
+    SELECT ano
+    FROM anual
+    WHERE ano IN (2008, 2012)
+    ORDER BY temp_media DESC NULLS LAST
+  observacao: Era n07 em perguntas_neon.yaml (agora vale para local e neon). Também vale devolver os dois
+    anos em ordem decrescente.
+  resposta:
+  - [2012]
+  respostas_alternativas:
+  - - [2012]
+    - [2008]
+- id: n08
+  pergunta: Desde 2004, qual ano teve mais dias de 40 °C?
+  categoria: ranking
+  sql: |-
+    SELECT ano, dias_40
+    FROM anual
+    WHERE ano_valido AND dias_40 IS NOT NULL
+    ORDER BY dias_40 DESC NULLS LAST
+    LIMIT 1
+  sql_alternativos:
+  - |-
+    SELECT ano, dias_40
+    FROM anual
+    WHERE dias_40 IS NOT NULL
+    ORDER BY dias_40 DESC NULLS LAST
+    LIMIT 1
+  observacao: Era n08 em perguntas_neon.yaml (agora vale para local e neon). A referência segue a convenção
+    do dicionário (só anos válidos); contar também os anos incompletos é aceito.
+  resposta:
+  - [2012, 11]
+  respostas_alternativas:
+  - - [2026, 25]
+- id: n09
+  pergunta: Quantos dias de chuva teve em abril de 2026?
+  categoria: filtro_data
+  sql: |-
+    SELECT count(*) AS dias_chuvosos
+    FROM diario
+    WHERE ano = 2026 AND mes = 4 AND dia_valido AND chuva_mm >= 1
+  observacao: Era n09 em perguntas_neon.yaml (agora vale para local e neon). Dia de chuva = 1 mm ou mais.
+  resposta:
+  - [21]
+- id: n10
+  pergunta: Qual foi a temperatura média de 2025 em Teresina?
+  categoria: sem_resposta
+  sql: null
+  observacao: 'Era n10 em perguntas_neon.yaml (agora vale para local e neon). Armadilha: 2025 tem linhas
+    em diario, mas nenhum dia válido e nenhuma média anual.'
+  resposta: null
