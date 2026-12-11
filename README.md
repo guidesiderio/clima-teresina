@@ -77,14 +77,18 @@ flowchart LR
     RJSON --> SPA
     NEON --> API --> SPA
 
-    subgraph "Agente texto → SQL"
-        AG["clima-teresina perguntar<br/>(gpt-5-mini)"]
+    subgraph "Agente texto → SQL (local)"
+        AG["Agente texto → SQL<br/>(gpt-5-mini / gpt-5-nano)"]
         ADB["data/processed/agente.duckdb<br/>diario, mensal, anual"]
+        CLI["CLI: clima-teresina perguntar"]
+        UI["Interface local (Streamlit)<br/>streamlit_app.py"]
     end
 
     DUCK -- "preparar-agente" --> ADB
     ADB -- "SELECT somente leitura" --> AG
-    NEON -- "SELECT somente leitura<br/>(--fonte neon)" --> AG
+    NEON -- "SELECT somente leitura<br/>(fonte neon)" --> AG
+    AG --> CLI
+    AG --> UI
 ```
 
 - **Ingestão** (`src/clima_teresina/inmet.py`, `remoto.py`): abre cada zip anual do INMET pela
@@ -105,13 +109,14 @@ flowchart LR
   pelo viés daquele mês e calcula as tendências desde 1961 e 1979.
 - **Coleta** (`coleta.py`, `.github/workflows/coleta.yml`): uma leitura por hora da
   OpenWeatherMap gravada no Neon, com a resposta bruta em `jsonb`.
-- **Agente texto → SQL** (`src/clima_teresina/agente/`): recebe uma pergunta em português,
-  lê o dicionário de dados (`dicionario.yaml`, com as convenções: dia de chuva é ≥ 1 mm, "mês
-  mais quente" usa a temperatura média, só dias/meses/anos válidos), escreve um SELECT e
+- **Agente texto → SQL** (`src/clima_teresina/agente/`, `streamlit_app.py`): recebe uma pergunta em
+  português, lê o dicionário de dados (`dicionario.yaml`, com as convenções: dia de chuva é ≥ 1 mm,
+  "mês mais quente" usa a temperatura média, só dias/meses/anos válidos), escreve um SELECT e
   responde citando o SQL. Consulta o banco DuckDB local (`diario`, `mensal`, `anual`, as mesmas
   tabelas exportadas para o Neon) ou o Neon (que tem também `leituras`). O executor aceita só
   um SELECT, abre o banco em modo somente leitura e bloqueia acesso a arquivos e funções de
-  sistema. Usa só `gpt-5-mini` ou `gpt-5-nano`, com teto de tokens e de passos.
+  sistema. Usa só `gpt-5-mini` ou `gpt-5-nano`, com teto de tokens, de passos e de gasto na
+  interface local em Streamlit.
 - **Painel** (`painel/`): página estática com os agregados do histórico e uma função serverless
   que lê as últimas 72 horas da coleta no Neon (a URL do banco fica só no servidor).
 
@@ -155,18 +160,6 @@ projeto `pergunte-aos-dados`; cada tabela e coluna tem comentário em português
 uv run clima-teresina exportar-neon   # diario, mensal e anual; idempotente
 ```
 
-Agente que responde perguntas em português (precisa de `OPENAI_API_KEY` no `.env`; cada
-pergunta custa cerca de US$ 0,002 com o `gpt-5-mini`):
-
-```bash
-uv run clima-teresina preparar-agente                      # data/processed/agente.duckdb
-uv run clima-teresina perguntar "Qual foi o mês mais quente de 2019?"
-uv run clima-teresina perguntar --fonte neon "Qual era a temperatura na última leitura?"
-```
-
-Opções: `--modelo gpt-5-nano`, `--json`, `--estrategia ferramentas` (o modelo explora o
-esquema com ferramentas em vez de recebê-lo no prompt) e `--versao v1` (prompt sem exemplos).
-
 No GitHub Actions os mesmos valores ficam como segredos do repositório
 (`gh secret set DATABASE_URL` e `gh secret set OPENWEATHER_API_KEY`).
 
@@ -197,6 +190,52 @@ Testes e lint do Python:
 uv run pytest
 uv run ruff check . && uv run ruff format --check .
 ```
+
+## Perguntar aos dados
+
+O projeto inclui um agente texto → SQL que recebe perguntas em português sobre o clima de
+Teresina, escreve um `SELECT` somente leitura, executa a consulta e devolve a resposta com o SQL
+usado, a tabela do resultado, os passos do agente, o custo e a latência. **Roda só localmente**
+(não vai para a Vercel) e precisa de `OPENAI_API_KEY` no `.env` (cada pergunta custa cerca de
+US$ 0,002 com o `gpt-5-mini`).
+
+Prepare o banco DuckDB local (uma vez, a partir dos Parquets gerados por `processar`) e abra a
+interface em Streamlit, que inicia em <http://localhost:8501>:
+
+```bash
+uv run clima-teresina preparar-agente
+uv run --env-file .env streamlit run streamlit_app.py
+```
+
+Também é possível consultar pela linha de comando:
+
+```bash
+uv run clima-teresina perguntar "Qual foi o mês mais quente de 2019?"
+uv run clima-teresina perguntar --fonte neon "Qual era a temperatura na última leitura?"
+```
+
+Opções da CLI: `--modelo gpt-5-nano`, `--json`, `--estrategia ferramentas` (o modelo explora o
+esquema com ferramentas em vez de recebê-lo no prompt) e `--versao v1` (prompt sem exemplos).
+
+**Duas fontes disponíveis:**
+
+- **Histórico (local)** (`local`, padrão): DuckDB em `data/processed/agente.duckdb` com as tabelas
+  `diario`, `mensal` e `anual` (série 2004–2026 do INMET). Se o arquivo faltar mas o Parquet
+  horário já estiver em `data/processed/horario`, a interface monta o banco automaticamente.
+- **Neon: histórico + coleta recente** (`neon`): schema `clima_teresina` no Postgres do Neon, com
+  as mesmas tabelas do histórico mais `leituras` (coleta horária recente da OpenWeatherMap). Só
+  aparece no seletor da interface quando `DATABASE_URL` está definida no ambiente.
+
+**Limites e tetos de gasto (interface):**
+
+- Modelos permitidos: `gpt-5-mini` (mais preciso) e `gpt-5-nano` (mais barato), sempre com prompt
+  `v2`.
+- Limite de 300 caracteres por pergunta.
+- `PERGUNTE_LIMITE_SESSAO`: máximo de perguntas por sessão do navegador (padrão `20`).
+- `PERGUNTE_TETO_DIARIO_USD`: teto diário em dólares somando todas as sessões (padrão `0.50`).
+
+Rodar com `uv run --env-file .env streamlit run streamlit_app.py` garante que `OPENAI_API_KEY`,
+`DATABASE_URL` e eventuais ajustes de teto no `.env` sejam carregados antes da abertura do app.
 
 ## Limitações
 

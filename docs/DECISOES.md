@@ -2,6 +2,12 @@
 
 Formato: data, decisão, motivo, alternativas consideradas.
 
+## 2026-12-11 — Interface do agente em Streamlit, só local, com seletor local/Neon
+
+- **Decisão:** `streamlit_app.py` na raiz com a lógica testável em `agente/interface.py`; `streamlit` e `pandas` entram nas dependências principais. O seletor de base escolhe entre `local` (padrão) e `neon`, que só aparece quando `DATABASE_URL` está no ambiente. Os tetos `PERGUNTE_LIMITE_SESSAO` e `PERGUNTE_TETO_DIARIO_USD` vieram do pergunte-aos-dados.
+- **Motivo:** a interface não vai para a Vercel (a chave da OpenAI ficaria exposta a qualquer um com o link), então basta o `uv run --env-file .env streamlit run streamlit_app.py`. As perguntas sobre a coleta recente só têm resposta no Neon.
+- **Alternativas:** grupo de dependências opcional (o comando do critério de aceite teria de mudar); publicar no Streamlit Community Cloud (fora do escopo e expõe a chave).
+
 ## 2026-12-11 — Agente lê um DuckDB materializado com as mesmas tabelas do Neon
 
 - **Decisão:** `preparar-agente` grava `data/processed/agente.duckdb` com `diario`, `mensal` e `anual` gerados pelos SELECTs de `exportar_neon.TABELAS`; o agente abre esse arquivo em modo somente leitura. Um único `dicionario.yaml` descreve as duas fontes, com `leituras` marcada como só do Neon e as dicas de SQL separadas por banco.

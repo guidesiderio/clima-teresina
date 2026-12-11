@@ -20,7 +20,7 @@ Definida com o Guilherme em 2026-12-11. O projeto termina quando todos os itens 
 - [ ] Cadastro no BDMEP e pedido dos dados diários da estação 82578 desde 1961. *(Guilherme)*
 - [ ] Série da estação convencional integrada à análise e ao painel.
 - [ ] Repositórios `pipeline_weather` e `pergunte-aos-dados` apagados sem deixar link quebrado. *(`pipeline_weather` apagado em 2026-12-11, PRO-25; falta o `pergunte-aos-dados`, PRO-26)*
-- [ ] Agente texto → SQL (vindo do antigo `pergunte-aos-dados`, sem a fonte justiça) respondendo perguntas em português sobre a base local (DuckDB) e o Neon, com interface local e avaliação da taxa de acerto. *(núcleo e CLI feitos em 2026-12-11, PRO-21; faltam a interface, PRO-22, e a avaliação, PRO-23)*
+- [ ] Agente texto → SQL (vindo do antigo `pergunte-aos-dados`, sem a fonte justiça) respondendo perguntas em português sobre a base local (DuckDB) e o Neon, com interface local e avaliação da taxa de acerto. *(núcleo e CLI feitos em 2026-12-11, PRO-21; interface local em 2026-12-11, PRO-22; falta a avaliação, PRO-23)*
 
 **Fora do escopo:** outras capitais do Nordeste, alerta de onda de calor.
 
@@ -53,6 +53,7 @@ Python 3.12 + uv, DuckDB + Parquet para o histórico, Postgres (Neon) para a col
 - [x] Comparar com reanálise (ERA5 via Open-Meteo Historical API, gratuita e sem chave) para preencher lacunas e validar.
 - [x] Exportar as tabelas diárias para o Neon (schema `clima_teresina`) para o projeto pergunte-aos-dados.
 - [x] Agente texto → SQL trazido para cá: `clima-teresina preparar-agente` e `clima-teresina perguntar` (2026-12-11, PRO-21).
+- [x] Interface local do agente em Streamlit (2026-12-11, PRO-22).
 
 ## Melhorias futuras
 

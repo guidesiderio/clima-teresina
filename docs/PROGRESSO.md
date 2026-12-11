@@ -2,6 +2,15 @@
 
 Entradas mais recentes no topo.
 
+## 2026-12-11 — PRO-22: interface local do agente (Streamlit)
+
+Implementado com o Antigravity (`gemini-4-neon-high`), 0 rodada(s) de correção; revisão, docs e publicação pelo Claude.
+
+- `streamlit_app.py` + `src/clima_teresina/agente/interface.py` (camada de serviço sem Streamlit) + `.streamlit/config.toml` com tema claro e escuro.
+- Mantidos do pergunte-aos-dados: resposta, SQL, tabela, passos, custo e latência, histórico, sugestões, escolha do modelo, limite por sessão e teto diário. Sem a base de processos; o seletor agora escolhe entre `local` e `neon`.
+- Sugestões novas: série 2004–2026 no `local` e coleta recente (`leituras`) no `neon`.
+- 16 testes novos (inclusive `AppTest` sem rede); 345 passando. Conferido de verdade: "Qual foi o mês mais quente de 2019?" → novembro, 30,0 °C (local) e a última leitura da coleta (Neon); o servidor responde em http://localhost:8501.
+
 ## 2026-12-11 — PRO-25: repositório pipeline_weather apagado
 
 Feito direto pelo Claude (tarefa pequena, sem o Antigravity).
