@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Continuação do projeto `pipeline_weather` (em `../pipeline_weather`, somente leitura: reaproveite ideias e código copiando, sem alterar aquele repositório). Junta três partes:
+Continuação do antigo projeto `pipeline_weather` (repositório apagado em 2026-12-11, depois que a coleta e as 4 leituras dele vieram para cá). Junta três partes:
 
 1. Carga histórica dos dados horários da estação automática do INMET em Teresina (A312) e, se existir, da estação convencional, cobrindo o máximo de anos disponíveis.
 2. Coleta contínua do clima atual na OpenWeatherMap rodando na nuvem (GitHub Actions agendado), e não mais no Airflow do PC, que parou em 2026-09-18 porque dependia do computador ligado.
@@ -19,6 +19,7 @@ Definida com o Guilherme em 2026-12-11. O projeto termina quando todos os itens 
 - [x] Painel, análise, coleta horária no Neon e atualização mensal automáticas.
 - [ ] Cadastro no BDMEP e pedido dos dados diários da estação 82578 desde 1961. *(Guilherme)*
 - [ ] Série da estação convencional integrada à análise e ao painel.
+- [ ] Repositórios `pipeline_weather` e `pergunte-aos-dados` apagados sem deixar link quebrado. *(`pipeline_weather` apagado em 2026-12-11, PRO-25; falta o `pergunte-aos-dados`, PRO-26)*
 - [ ] Agente texto → SQL (vindo do antigo `pergunte-aos-dados`, sem a fonte justiça) respondendo perguntas em português sobre a base local (DuckDB) e o Neon, com interface local e avaliação da taxa de acerto. *(núcleo e CLI feitos em 2026-12-11, PRO-21; faltam a interface, PRO-22, e a avaliação, PRO-23)*
 
 **Fora do escopo:** outras capitais do Nordeste, alerta de onda de calor.

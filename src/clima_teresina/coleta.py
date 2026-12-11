@@ -197,7 +197,7 @@ def gravar(con, leitura: dict[str, Any]) -> bool:
 
 
 def copiar_legado(con) -> int:
-    """Copia as leituras do `pipeline_weather` (`public.clima_atual`, só leitura)."""
+    """Copia as leituras do antigo `pipeline_weather` (`public.clima_atual`, só leitura)."""
     existe = con.execute("select to_regclass('public.clima_atual') is not null").fetchone()[0]
     if not existe:
         return 0

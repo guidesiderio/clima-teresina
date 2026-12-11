@@ -39,8 +39,8 @@ Resumo de [`docs/analise.md`](docs/analise.md), com dados até 2026-11-30:
 
 ## Relação com o `pipeline_weather`
 
-Este repositório continua o [`pipeline_weather`](https://github.com/guidesiderio/pipeline_weather),
-que coletava o clima atual de Teresina na OpenWeatherMap com Airflow rodando no PC e gravava no
+Nota histórica: este repositório continua o antigo `pipeline_weather` (repositório apagado em
+2026-12-11), que coletava o clima atual de Teresina na OpenWeatherMap com Airflow rodando no PC e gravava no
 Neon. A coleta parou em 2026-09-18 porque dependia do computador ligado. Aqui a coleta roda no
 GitHub Actions, e o histórico do INMET dá o contexto de duas décadas que faltava. As 4 leituras
 antigas de `public.clima_atual` são copiadas para o schema deste projeto (a tabela original não

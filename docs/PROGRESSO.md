@@ -2,6 +2,14 @@
 
 Entradas mais recentes no topo.
 
+## 2026-12-11 — PRO-25: repositório pipeline_weather apagado
+
+Feito direto pelo Claude (tarefa pequena, sem o Antigravity).
+
+- Links trocados por uma nota histórica sem URL (README, `docs/PLANO.md`, `AGENTS.md`, docstring de `coleta.py`).
+- `gh repo delete guidesiderio/pipeline_weather` e pasta local `../pipeline_weather` apagadas. O Docker não estava rodando, então não havia container do Airflow para derrubar. `public.clima_atual` e o projeto do Neon ficaram intactos.
+- Perfil do GitHub: o README do perfil é gerado todo dia pelo `scripts/gerar_readme.py` a partir dos repositórios públicos, e editar o cartão à mão seria sobrescrito na manhã seguinte. O workflow foi rodado na hora: o cartão do pipeline_weather saiu e todos os links do perfil respondem. O clima-teresina entra sozinho quando o repositório ficar público.
+
 ## 2026-12-11 — PRO-21: agente texto → SQL trazido do pergunte-aos-dados
 
 Implementado com o Antigravity (`gemini-4-neon-high`), 0 rodada(s) de correção; revisão, docs e publicação pelo Claude.
