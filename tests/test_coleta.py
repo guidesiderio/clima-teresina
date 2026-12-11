@@ -191,3 +191,72 @@ def test_copia_do_legado_preenche_obrigatorias():
     assert "coalesce(extraido_em, observado_em)" in sql
     assert "coalesce(fonte, 'openweathermap/weather')" in sql
     assert "from public.clima_atual" in sql and "update" not in sql.lower()
+
+
+class ConexaoGuarda:
+    """Conexão falsa para `coletar`: responde à guarda da hora e às contagens."""
+
+    def __init__(self, ja_coletou):
+        self.ja_coletou, self.sql = ja_coletou, []
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def commit(self):
+        pass
+
+    def transaction(self):
+        return self
+
+    def execute(self, sql, params=None):
+        self.sql.append(sql)
+        conexao = self
+
+        class Cursor:
+            rowcount = 1
+
+            def fetchone(_):
+                if "exists (select 1" in sql:
+                    return (conexao.ja_coletou,)
+                if "to_regclass" in sql:
+                    return (False,)
+                return (42,)
+
+        return Cursor()
+
+
+def test_guarda_da_hora_consulta_extraido_em():
+    con = ConexaoGuarda(ja_coletou=True)
+    assert coleta.ja_coletou_nesta_hora(con) is True
+    assert "extraido_em >= date_trunc('hour', now())" in con.sql[0]
+    assert coleta.ja_coletou_nesta_hora(ConexaoGuarda(ja_coletou=False)) is False
+
+
+def test_coletar_pula_sem_chamar_a_api_se_a_hora_ja_tem_leitura(monkeypatch):
+    import psycopg
+
+    con = ConexaoGuarda(ja_coletou=True)
+    monkeypatch.setattr(psycopg, "connect", lambda *a, **k: con)
+    sessao = SessaoFalsa()
+    resultado = coleta.coletar("postgresql://falso", "chave", sessao)
+    assert resultado["pulada"] is True
+    assert resultado["total"] == 42
+    assert sessao.chamadas == []
+    assert not any("insert into" in sql for sql in con.sql)
+
+
+@pytest.mark.parametrize("ja_coletou,forcar", [(False, False), (True, True)])
+def test_coletar_grava_quando_a_hora_esta_vazia_ou_forcado(monkeypatch, ja_coletou, forcar):
+    import psycopg
+
+    con = ConexaoGuarda(ja_coletou=ja_coletou)
+    monkeypatch.setattr(psycopg, "connect", lambda *a, **k: con)
+    sessao = SessaoFalsa()
+    resultado = coleta.coletar("postgresql://falso", "chave", sessao, forcar=forcar)
+    assert resultado["pulada"] is False
+    assert resultado["nova"] is True
+    assert len(sessao.chamadas) == 1
+    assert any(sql.startswith(f"insert into {coleta.TABELA}") for sql in con.sql)

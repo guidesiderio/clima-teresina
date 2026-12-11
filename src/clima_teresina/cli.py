@@ -96,10 +96,15 @@ def cmd_coletar(args: argparse.Namespace) -> int:
 
     coleta.carregar_env()
     try:
-        resultado = coleta.coletar(coleta.variavel("DATABASE_URL"), coleta.variavel("OPENWEATHER_API_KEY"))
+        resultado = coleta.coletar(
+            coleta.variavel("DATABASE_URL"), coleta.variavel("OPENWEATHER_API_KEY"), forcar=args.forcar
+        )
     except coleta.ErroColeta as erro:
         print(f"Erro na coleta: {erro}", file=sys.stderr)
         return 1
+    if resultado["pulada"]:
+        print(f"Hora corrente já coletada; nada a fazer ({resultado['total']} leituras em {coleta.TABELA})")
+        return 0
     leitura = resultado["leitura"]
     local = leitura["observado_em"].astimezone(ZoneInfo("America/Fortaleza"))
     situacao = "nova" if resultado["nova"] else "já gravada"
@@ -412,6 +417,9 @@ def construir_parser() -> argparse.ArgumentParser:
     metricas.set_defaults(func=cmd_metricas)
 
     coletar = sub.add_parser("coletar", help="grava o clima atual da OpenWeatherMap no Neon")
+    coletar.add_argument(
+        "--forcar", action="store_true", help="coleta mesmo se a hora corrente já tiver leitura"
+    )
     coletar.set_defaults(func=cmd_coletar)
 
     exportar = sub.add_parser(

@@ -2,6 +2,13 @@
 
 Formato: data, decisão, motivo, alternativas consideradas.
 
+## 2026-12-11 — Coleta com duas tentativas por hora e guarda da hora corrente
+
+- **Decisão:** o `coleta.yml` roda nos minutos 17 e 47. Antes de chamar a API, `coletar` confere se já há leitura com `extraido_em` na hora corrente; se houver, sai sem chamar a OpenWeatherMap e sem gravar. `clima-teresina coletar --forcar` ignora a guarda.
+- **Motivo:** em 2026-12-11, cerca de 36 horas depois de o workflow entrar no ar, só 1 das ~35 execuções agendadas tinha rodado (2026-12-11 04:27 UTC), e o `atualizar-historico.yml` do dia 10 às 11:41 UTC rodou com 17 horas de atraso. A tabela `leituras` tinha 3 leituras desde 2026-12-10. O GitHub descarta ou atrasa crons de repositórios com pouca atividade; uma segunda tentativa por hora cobre parte das perdas. A guarda mantém uma leitura por hora (o `observado_em` da OpenWeatherMap muda a cada ~10 minutos, então a chave da tabela não bastaria para absorver as duplicatas) e não gasta chamadas da API.
+- **Custo:** cada execução conta como 1 minuto de Actions (arredondado para cima). Com o repositório privado, 2 por hora dão cerca de 1.440 dos 2.000 minutos gratuitos do mês, e o `ci.yml` (dois jobs por push) soma algumas centenas: num mês de muitos pushes a cota privada pode estourar. Quando o repositório ficar público (definição de pronto), os minutos deixam de contar. Por isso não foram 3 ou 4 tentativas por hora.
+- **Alternativas:** agendador externo gratuito chamando `workflow_dispatch` (cron-job.org e parecidos exigem conta nova e um token do GitHub guardado fora daqui; fica para o Guilherme decidir se a medição dos próximos dias não chegar a 20 leituras por dia); cron da Vercel (no plano Hobby roda no máximo uma vez por dia); `pg_cron` com extensão HTTP no Neon (põe a chave da API dentro do banco).
+
 ## 2026-12-11 — Avaliação com um conjunto único de perguntas e gabarito ao vivo no Neon
 
 - **Decisão:** um só `avaliacao/perguntas.yaml`, com o campo opcional `fonte: neon` nas perguntas sobre `leituras`; `avaliar` usa a fonte `neon` por padrão e recalcula o gabarito antes de cada rodada. Os SQLs de referência rodam nos dois bancos (`::numeric`, `NULLS LAST` explícito, aliases em subconsultas). Quando o modelo segue uma convenção do dicionário que o gabarito não seguia (anos válidos), as duas leituras são aceitas em `sql_alternativos`.

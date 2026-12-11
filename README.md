@@ -108,7 +108,8 @@ flowchart LR
   mensais), mede o viés de cada ano, preenche os meses inválidos da estação com ERA5 corrigido
   pelo viés daquele mês e calcula as tendências desde 1961 e 1979.
 - **Coleta** (`coleta.py`, `.github/workflows/coleta.yml`): uma leitura por hora da
-  OpenWeatherMap gravada no Neon, com a resposta bruta em `jsonb`.
+  OpenWeatherMap gravada no Neon, com a resposta bruta em `jsonb`. O workflow tenta duas vezes
+  por hora; a segunda tentativa sai sem chamar a API se a hora já tiver leitura.
 - **Agente texto → SQL** (`src/clima_teresina/agente/`, `streamlit_app.py`): recebe uma pergunta em
   português, lê o dicionário de dados (`dicionario.yaml`, com as convenções: dia de chuva é ≥ 1 mm,
   "mês mais quente" usa a temperatura média, só dias/meses/anos válidos), escreve um SELECT e
@@ -181,7 +182,7 @@ O projeto da Vercel está ligado a este repositório com a raiz em `painel/`: ca
 | Workflow | Quando | O que faz |
 |---|---|---|
 | `ci.yml` | todo push e pull request | lint e testes do Python e do painel |
-| `coleta.yml` | a cada hora (minuto 17) | grava a leitura atual da OpenWeatherMap no Neon |
+| `coleta.yml` | duas vezes por hora (minutos 17 e 47) | grava a leitura atual da OpenWeatherMap no Neon |
 | `atualizar-historico.yml` | dia 10 de cada mês | baixa o INMET de novo, recalcula as métricas, refaz a comparação com o ERA5, exporta as tabelas para o Neon e, se os dados mudaram, faz commit dos agregados (o push republica o painel) |
 
 Testes e lint do Python:
@@ -320,6 +321,9 @@ Neon em 2026-12-11; não comparável diretamente com a base unificada): resumos 
 - **A reanálise não substitui a estação:** grade de 28 km, extremos suavizados (não serve para
   contar dias de 40 °C) e mínimas mensais mal acompanhadas (r = 0,29 nas anomalias).
 - **Estação dentro da cidade:** parte de qualquer aquecimento pode ser ilha de calor urbana.
+- **A coleta horária tem buracos.** O GitHub atrasa ou descarta crons de repositórios com pouca
+  atividade: no primeiro dia e meio (2026-12-10 e 11) só 1 de cerca de 35 execuções agendadas
+  rodou. O workflow agora tenta duas vezes por hora; horas sem leitura continuam possíveis.
 - **A coleta contínua é outra fonte.** A OpenWeatherMap mistura modelo e estações; serve para
   mostrar o presente, não para emendar na série do INMET.
 - **A estação convencional (82578)**, com dados desde os anos 1960, depende de um pedido ao

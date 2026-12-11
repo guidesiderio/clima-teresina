@@ -2,6 +2,15 @@
 
 Entradas mais recentes no topo.
 
+## 2026-12-11 — PRO-24: coleta com duas tentativas por hora
+
+Pedida "com o Antigravity"; como a mudança era pequena, o Guilherme preferiu que o Claude fizesse direto.
+
+- Medição: desde a entrada do workflow (2026-12-10 05h UTC) até 2026-12-11 17h UTC, só 1 de ~35 execuções agendadas rodou (2026-12-11 04:27 UTC); `clima_teresina.leituras` tinha 3 leituras nesses dois dias (uma manual). O `atualizar-historico.yml` do dia 10 rodou com 17 h de atraso.
+- `coleta.yml` agora roda nos minutos 17 e 47; `coletar` sai sem chamar a API se a hora corrente já tem leitura (`--forcar` ignora). Testes da guarda e da CLI.
+- Decisão e custo em minutos de Actions em `docs/DECISOES.md`; limitação nova no README.
+- Falta conferir o critério de aceite (≥ 20 leituras por dia em 3 dias seguidos) a partir de 2026-12-14.
+
 ## 2026-12-11 — PRO-23: avaliação do agente na base unificada
 
 Implementado com o Antigravity (`gemini-4-neon-high`), 0 rodada(s) de correção pelo Antigravity. O Claude revisou e corrigiu o `NULLS LAST` dos SQLs de referência e o `--help` no Windows, rodou as avaliações e escreveu os resultados.

@@ -2,8 +2,10 @@ name: Coleta horária
 
 on:
   schedule:
-    # Minuto 17 para fugir do pico do início da hora, quando o GitHub atrasa ou descarta execuções.
-    - cron: "17 * * * *"
+    # Minutos 17 e 47 para fugir do pico do início da hora, quando o GitHub atrasa ou descarta
+    # execuções. Duas tentativas por hora: se a primeira gravar, a segunda vê a leitura da hora
+    # e sai sem chamar a API (ver docs/DECISOES.md, PRO-24).
+    - cron: "17,47 * * * *"
   workflow_dispatch:
 
 concurrency:

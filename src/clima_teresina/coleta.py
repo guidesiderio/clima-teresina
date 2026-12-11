@@ -1,8 +1,9 @@
 """Coleta contínua do clima atual de Teresina (OpenWeatherMap → Neon).
 
-Roda de hora em hora no GitHub Actions (`.github/workflows/coleta.yml`). A carga é idempotente:
-a chave da tabela é a cidade mais o horário da observação informado pela API (`dt`), então
-rodar duas vezes com a mesma observação não duplica a linha.
+Roda no GitHub Actions (`.github/workflows/coleta.yml`) duas vezes por hora, porque o GitHub
+descarta parte das execuções agendadas; se a hora corrente já tem leitura (`extraido_em`), a
+segunda tentativa sai sem chamar a API. A carga também é idempotente pela chave da tabela, a
+cidade mais o horário da observação informado pela API (`dt`).
 """
 
 from __future__ import annotations
@@ -214,15 +215,31 @@ def copiar_legado(con) -> int:
     return cursor.rowcount
 
 
-def coletar(database_url: str, api_key: str, sessao: requests.Session | None = None) -> dict[str, Any]:
-    """Busca o clima atual e grava no Neon. Devolve a leitura e se ela era nova."""
+def ja_coletou_nesta_hora(con) -> bool:
+    """Diz se já há leitura extraída na hora corrente (o cron roda mais de uma vez por hora)."""
+    sql = f"select exists (select 1 from {TABELA} where extraido_em >= date_trunc('hour', now()))"
+    return bool(con.execute(sql).fetchone()[0])
+
+
+def coletar(
+    database_url: str, api_key: str, sessao: requests.Session | None = None, forcar: bool = False
+) -> dict[str, Any]:
+    """Busca o clima atual e grava no Neon. Devolve a leitura e se ela era nova.
+
+    Se a hora corrente já tem leitura e `forcar` é falso, não chama a API e devolve
+    `pulada=True`: o workflow roda duas vezes por hora para compensar execuções que o
+    GitHub descarta, e a segunda vira só uma checagem.
+    """
     import psycopg
 
-    resposta = buscar_clima_atual(api_key, sessao)
-    leitura = normalizar(resposta, datetime.now(UTC))
     try:
         with psycopg.connect(database_url, connect_timeout=30) as con:
             garantir_schema(con)
+            if not forcar and ja_coletou_nesta_hora(con):
+                total = con.execute(f"select count(*) from {TABELA}").fetchone()[0]
+                return {"leitura": None, "nova": False, "pulada": True, "legado_copiado": 0, "total": total}
+            resposta = buscar_clima_atual(api_key, sessao)
+            leitura = normalizar(resposta, datetime.now(UTC))
             nova = gravar(con, leitura)
             con.commit()  # a leitura da hora fica gravada mesmo se a cópia do legado falhar
             legado = 0
@@ -235,4 +252,4 @@ def coletar(database_url: str, api_key: str, sessao: requests.Session | None = N
     except psycopg.Error as erro:
         # A mensagem do psycopg pode citar o host, mas não a senha da URL.
         raise ErroColeta(f"falha no banco: {type(erro).__name__}: {str(erro).strip()[:300]}") from None
-    return {"leitura": leitura, "nova": nova, "legado_copiado": legado, "total": total}
+    return {"leitura": leitura, "nova": nova, "pulada": False, "legado_copiado": legado, "total": total}

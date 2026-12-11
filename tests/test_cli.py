@@ -35,3 +35,23 @@ def test_qualidade_e_metricas_pela_linha_de_comando(tmp_path, capsys):
     assert [a["ano"] for a in dados["anual"]] == [2022, 2023]
     assert dados["anual"][1]["temp_max_media"] == 36.0
     assert "Tendência por década" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("argumentos,forcar", [([], False), (["--forcar"], True)])
+def test_coletar_pula_hora_ja_coletada_e_repassa_forcar(monkeypatch, capsys, argumentos, forcar):
+    from clima_teresina import coleta
+    from clima_teresina.cli import main
+
+    recebido = {}
+
+    def coletar_falso(database_url, api_key, forcar=False):
+        recebido["forcar"] = forcar
+        return {"leitura": None, "nova": False, "pulada": True, "legado_copiado": 0, "total": 7}
+
+    monkeypatch.setattr(coleta, "carregar_env", lambda: None)
+    monkeypatch.setenv("DATABASE_URL", "postgresql://falso")
+    monkeypatch.setenv("OPENWEATHER_API_KEY", "chave")
+    monkeypatch.setattr(coleta, "coletar", coletar_falso)
+    assert main(["coletar", *argumentos]) == 0
+    assert recebido["forcar"] is forcar
+    assert "Hora corrente já coletada" in capsys.readouterr().out
