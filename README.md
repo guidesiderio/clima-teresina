@@ -154,8 +154,8 @@ Coleta contínua (precisa de `.env` com `DATABASE_URL` e `OPENWEATHER_API_KEY`; 
 uv run clima-teresina coletar     # grava a leitura atual em clima_teresina.leituras
 ```
 
-Tabelas diária, mensal e anual do histórico no Neon (schema `clima_teresina`, usadas pelo
-projeto `pergunte-aos-dados`; cada tabela e coluna tem comentário em português):
+Tabelas diária, mensal e anual do histórico no Neon (schema `clima_teresina`, usadas pela fonte
+`neon` do agente; cada tabela e coluna tem comentário em português):
 
 ```bash
 uv run clima-teresina exportar-neon   # diario, mensal e anual; idempotente
@@ -302,8 +302,9 @@ Acurácia por categoria (todas as rodadas):
   (mini) e 87% (nano). Na fonte `neon`, o SQL de referência precisou de `NULLS LAST`: o Postgres põe
   os nulos primeiro em `ORDER BY ... DESC` (2005, sem chuva medida, virava o ano mais chuvoso).
 
-Histórico de avaliações na base antiga (medido no projeto `pergunte-aos-dados`, A312 2015–2024 e
-Neon em 2026-12-11; não comparável diretamente com a base unificada): resumos em
+Histórico de avaliações na base antiga (medido no antigo projeto `pergunte-aos-dados`, apagado
+em 2026-12-11, A312 2015–2024 e Neon em 2026-12-11; não comparável diretamente com a base
+unificada): resumos em
 [`avaliacao/historico/`](avaliacao/historico/) e análise de erros em
 [`docs/ANALISE-DE-ERROS.md`](docs/ANALISE-DE-ERROS.md).
 

@@ -18,7 +18,7 @@ medir:
    Com 42 perguntas, cada pergunta vale 2,4 pontos percentuais.
 3. **Gabarito revisado** onde ele punia respostas certas: mês pelo nome (`'novembro'` = 11) e,
    na q14 ("qual ano foi mais quente, 2015 ou 2016?"), devolver os dois anos em ordem. As
-   rodadas antigas foram recorrigidas com `pergunte-aos-dados recorrigir` (só a q14 de uma
+   rodadas antigas foram recorrigidas com `pergunte-aos-dados recorrigir` (hoje `clima-teresina recorrigir`) (só a q14 de uma
    rodada mudou).
 
 ## Linha de base (prompt v1): 95% no mini, 93% no nano

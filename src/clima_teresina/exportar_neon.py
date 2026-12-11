@@ -1,7 +1,8 @@
 """Exporta as tabelas diária, mensal e anual do histórico para o Neon (schema `clima_teresina`).
 
-Serve ao projeto `pergunte-aos-dados`, que consulta o banco em linguagem natural. Por isso cada
-tabela e cada coluna leva um comentário em português: é o que o modelo lê para montar o SQL.
+Serve à fonte `neon` do agente texto → SQL (`clima_teresina.agente`), que consulta o banco em
+linguagem natural. Por isso cada tabela e cada coluna leva um comentário em português: é o que o
+modelo lê para montar o SQL.
 
 A carga é idempotente e atômica: os dados vão por COPY para uma tabela temporária e, numa única
 transação, entram na tabela final com `insert ... on conflict do update`; chaves que sumiram do

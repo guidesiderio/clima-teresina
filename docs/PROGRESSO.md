@@ -2,6 +2,14 @@
 
 Entradas mais recentes no topo.
 
+## 2026-12-11 — PRO-26: pergunte-aos-dados apagado
+
+Pedida "com o Antigravity"; como a parte de código era só texto e o resto eram exclusões que o Antigravity não pode fazer, o Guilherme preferiu que o Claude fizesse direto.
+
+- Antes de apagar: as decisões técnicas do agente que continuam valendo foram trazidas para `docs/DECISOES.md` (seção "herdadas do antigo `pergunte-aos-dados`"); a avaliação e a análise de erros já estavam aqui desde a PRO-23. Nenhuma URL do projeto antigo neste repositório; as menções em tempo presente (README, `exportar_neon.py`, `docs/`) passaram a apontar para a fonte `neon` do agente.
+- Apagados: o repositório `guidesiderio/pergunte-aos-dados` no GitHub, a pasta local e, no Linear, o projeto e as tarefas PRO-11, PRO-12, PRO-13 e PRO-20.
+- Fora deste repositório, sem edição: o item do `panorama-justica-pi/docs/PLANO.md` que exportava a camada gold "para o pergunte-aos-dados" ficou para o Guilherme decidir. O README do perfil (`guidesiderio/guidesiderio`) lista o repositório, mas é regerado todo dia pela API do GitHub e o card some sozinho.
+
 ## 2026-12-11 — PRO-24: coleta com duas tentativas por hora
 
 Pedida "com o Antigravity"; como a mudança era pequena, o Guilherme preferiu que o Claude fizesse direto.
