@@ -1,2 +1,2 @@
 EM_ANDAMENTO
-Painel no ar (https://clima-teresina.vercel.app). Agente texto → SQL trazido para cá (CLI); faltam interface e avaliação do agente e a estação convencional.
+Painel no ar (https://clima-teresina.vercel.app). Agente texto → SQL com CLI, interface local e avaliação; parado até trocar de modelo (PRO-27, gpt-5-mini/nano aposentados). Faltam a estação convencional e apagar o pergunte-aos-dados.
