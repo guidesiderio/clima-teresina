@@ -10,6 +10,18 @@ Continuação do projeto `pipeline_weather` (em `../pipeline_weather`, somente l
 
 Pergunta que responde: Teresina está mais quente? Quantos dias acima de 40 °C por ano, se as noites esfriam menos (mínimas subindo), qual o mês mais quente de cada ano, como o B-R-O-BRÓ (setembro a dezembro) mudou, umidade mínima nos meses secos.
 
+## Definição de pronto
+
+Definida com o Guilherme em 2026-12-11. O projeto termina quando todos os itens abaixo estiverem marcados; depois disso só entra manutenção (algo que quebrou), não melhorias novas. Itens fora do escopo não são sugeridos.
+
+**Base comum:** repositório público e sem segredos; README completo com o link do projeto no ar; projeto no ar e funcionando; CI verde.
+
+- [x] Painel, análise, coleta horária no Neon e atualização mensal automáticas.
+- [ ] Cadastro no BDMEP e pedido dos dados diários da estação 82578 desde 1961. *(Guilherme)*
+- [ ] Série da estação convencional integrada à análise e ao painel.
+
+**Fora do escopo:** outras capitais do Nordeste, alerta de onda de calor.
+
 ## Fontes e contas
 
 - Dados históricos do INMET: https://portal.inmet.gov.br/dadoshistoricos (um zip por ano com todas as estações; CSV com cabeçalho de metadados, separador `;`, decimal `,`, codificação latin-1, horário UTC). Baixe ano a ano, extraia só os arquivos de Teresina, descarte o resto.
