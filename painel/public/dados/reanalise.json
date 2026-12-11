@@ -1,12 +1,12 @@
 {
- "gerado_em": "2026-12-10",
+ "gerado_em": "2026-12-11",
  "fonte": "ERA5 (ECMWF/Copernicus) pela API histórica do Open-Meteo",
  "modelo_principal": "era5",
  "coordenadas": {
   "latitude": -5.0347,
   "longitude": -42.8014
  },
- "ultimo_dia": "2026-12-03",
+ "ultimo_dia": "2026-12-04",
  "mudanca_coordenadas": "2019-01-01",
  "quebra_vies": "2020-01-01",
  "anos_suspeitos": [
