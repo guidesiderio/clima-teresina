@@ -14,6 +14,8 @@ PASTA_HORARIO = PASTA_DADOS / "processed" / "horario"
 SAIDA_METRICAS = Path("painel") / "public" / "dados" / "metricas.json"
 ARQUIVO_ERA5 = PASTA_DADOS / "processed" / "era5" / "diario.parquet"
 SAIDA_REANALISE = Path("painel") / "public" / "dados" / "reanalise.json"
+ARQUIVO_CONVENCIONAL = PASTA_DADOS / "raw" / "bdmep" / "teresina_82578.csv"
+SAIDA_CONVENCIONAL = Path("painel") / "public" / "dados" / "convencional.json"
 BANCO_AGENTE = PASTA_DADOS / "processed" / "agente.duckdb"
 
 
@@ -185,6 +187,96 @@ def cmd_reanalise(args: argparse.Namespace) -> int:
             f" {marca} {nome:34s} {t['inclinacao_por_decada']:+6.2f} "
             f"[{t['ic95_inferior']:+6.2f}, {t['ic95_superior']:+6.2f}]  n={t['n']}"
         )
+    return 0
+
+
+def cmd_convencional(args: argparse.Namespace) -> int:
+    import json
+    from datetime import date
+
+    from clima_teresina import convencional, metricas, reanalise
+    from clima_teresina.parser import ErroFormato
+    from clima_teresina.qualidade import conectar
+
+    if not args.arquivo.exists():
+        print(f"Arquivo da estação convencional não encontrado: {args.arquivo}", file=sys.stderr)
+        return 1
+    if not args.pasta_horario.exists() or not any(args.pasta_horario.glob("*/*.parquet")):
+        print(
+            f"Parquets da estação A312 não encontrados em {args.pasta_horario}; rode 'processar' antes.",
+            file=sys.stderr,
+        )
+        return 1
+    if not args.arquivo_era5.exists():
+        print(
+            f"Parquet do ERA5 não encontrado em {args.arquivo_era5}; rode 'reanalise' antes.",
+            file=sys.stderr,
+        )
+        return 1
+
+    try:
+        metadados, tabela_conv = convencional.ler_csv_bdmep(args.arquivo.read_bytes())
+    except ErroFormato as erro:
+        print(f"Erro ao ler {args.arquivo}: {erro}", file=sys.stderr)
+        return 1
+
+    con = conectar(args.pasta_horario)
+    metricas.criar_views(con)
+    reanalise.criar_views(con, args.arquivo_era5)
+    convencional.criar_views(con, tabela_conv, metadados)
+    dados = convencional.exportar(con, date.today().isoformat(), metadados)
+
+    args.saida.parent.mkdir(parents=True, exist_ok=True)
+    args.saida.write_text(
+        json.dumps(dados, ensure_ascii=False, indent=1, allow_nan=False, default=str),
+        encoding="utf-8",
+    )
+
+    def fmt(valor, formato: str) -> str:
+        return "—" if valor is None else format(valor, formato)
+
+    est = dados["estacao"]
+    anual = dados["anual"]
+    n_max = sum(1 for a in anual if a["temp_max_valido"])
+    n_min = sum(1 for a in anual if a["temp_min_valido"])
+    n_d40 = sum(1 for a in anual if a["pico_calor_max_valido"])
+    n_nq = sum(1 for a in anual if a["pico_calor_min_valido"])
+
+    print(
+        f"Agregados gravados em {args.saida} "
+        f"(estação {est['codigo']}, {est['primeiro_dia']} a {est['ultimo_dia']}, {est['situacao']})\n"
+    )
+    print(f"Anos válidos: máxima={n_max}, mínima={n_min}, dias ≥ 40 °C={n_d40}, noites ≥ 25 °C={n_nq}")
+    total_desc = dados["regras"]["total_descartes"]
+    print(f"Descartes de qualidade: {total_desc}")
+    for r in dados["regras"]["descartes"]:
+        if r["ocorrencias"]:
+            print(f"  {r['regra']}: {r['ocorrencias']} ({r['descricao']})")
+
+    print("\nConvencional − A312 (sobreposição):")
+    for v in dados["comparacao_a312"]["total"]:
+        print(
+            f"  {v['variavel']:10s} viés {fmt(v['vies'], '+6.2f')}  "
+            f"REQM {fmt(v['reqm'], '5.2f')}  r {fmt(v['correlacao'], '.2f')}  ({v['dias']} dias)"
+        )
+
+    print("\nViés convencional − ERA5 por década:")
+    for d in dados["vies_era5_por_decada"]:
+        print(
+            f"  {d['decada']}s  máx {fmt(d['vies_temp_max'], '+6.2f')} ({d['dias_temp_max']} d)  "
+            f"mín {fmt(d['vies_temp_min'], '+6.2f')} ({d['dias_temp_min']} d)"
+        )
+
+    print("\nTendência por década (IC 95%):")
+    for nome, t in dados["tendencias"].items():
+        if t is None:
+            continue
+        marca = "*" if t["significativa"] else " "
+        print(
+            f" {marca} {nome:30s} {t['inclinacao_por_decada']:+6.2f} "
+            f"[{t['ic95_inferior']:+6.2f}, {t['ic95_superior']:+6.2f}]  n={t['n']}"
+        )
+    print("\n* intervalo de 95% não inclui zero")
     return 0
 
 
@@ -438,6 +530,16 @@ def construir_parser() -> argparse.ArgumentParser:
         "--sem-baixar", action="store_true", help="reaproveita o Parquet do ERA5 já baixado"
     )
     reanalise.set_defaults(func=cmd_reanalise)
+
+    convencional = sub.add_parser(
+        "convencional",
+        help="analisa o CSV diário da estação convencional (82578) junto com a A312 e o ERA5",
+    )
+    convencional.add_argument("--arquivo", type=Path, default=ARQUIVO_CONVENCIONAL)
+    convencional.add_argument("--saida", type=Path, default=SAIDA_CONVENCIONAL)
+    convencional.add_argument("--arquivo-era5", type=Path, default=ARQUIVO_ERA5)
+    convencional.add_argument("--pasta-horario", type=Path, default=argparse.SUPPRESS)
+    convencional.set_defaults(func=cmd_convencional)
 
     preparar_agente = sub.add_parser(
         "preparar-agente",

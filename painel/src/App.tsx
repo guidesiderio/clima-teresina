@@ -8,6 +8,17 @@ import { PainelAnual } from './componentes/PainelAnual'
 import { SerieLonga } from './componentes/SerieLonga'
 import { BotaoTema } from './componentes/Tema'
 import { ViesAnual } from './componentes/ViesAnual'
+import {
+  anosDivergenciaA312,
+  comparacaoA312De,
+  dataBr,
+  recordeDias40,
+  resumoCobertura,
+  resumoConvencional,
+  serieConvencional,
+  textoEstabilidadeMin,
+  type Convencional,
+} from './lib/convencional'
 import { MESES, comSinal, num, recorde, responder, serie, ultimoMesContraNormal, type Metricas } from './lib/dados'
 import { anosSuspeitos, saltoDoVies, validacaoDe, veredictoLongo, type Reanalise } from './lib/reanalise'
 
@@ -16,6 +27,7 @@ const REPO = 'https://github.com/guidesiderio/clima-teresina'
 export default function App() {
   const [m, setM] = useState<Metricas | null>(null)
   const [r, setR] = useState<Reanalise | null>(null)
+  const [c, setC] = useState<Convencional | null>(null)
   const [erro, setErro] = useState(false)
 
   useEffect(() => {
@@ -23,21 +35,26 @@ export default function App() {
       .then((resp) => (resp.ok ? resp.json() : Promise.reject(new Error(String(resp.status)))))
       .then(setM)
       .catch(() => setErro(true))
-    // A reanálise é um complemento: se faltar, a página segue só com a estação.
+    // A reanálise e a convencional são complementos: se faltarem, a página segue sem o capítulo.
     fetch('/dados/reanalise.json')
       .then((resp) => (resp.ok ? resp.json() : Promise.reject(new Error(String(resp.status)))))
       .then(setR)
       .catch(() => setR(null))
+    fetch('/dados/convencional.json')
+      .then((resp) => (resp.ok ? resp.json() : Promise.reject(new Error(String(resp.status)))))
+      .then(setC)
+      .catch(() => setC(null))
   }, [])
 
   if (erro) return <main className="vazio">Não foi possível carregar os dados do histórico.</main>
   if (!m) return <main className="vazio mono">carregando duas décadas de calor…</main>
-  return <Pagina m={m} r={r} />
+  return <Pagina m={m} r={r} c={c} />
 }
 
-function Pagina({ m, r }: { m: Metricas; r: Reanalise | null }) {
+function Pagina({ m, r, c }: { m: Metricas; r: Reanalise | null; c: Convencional | null }) {
   const resposta = responder(m)
   const longo = r ? veredictoLongo(r) : null
+  const resumoConv = c ? resumoConvencional(c) : null
   const tMax = m.tendencias.anomalia_mensal_temp_max
   const tMin = m.tendencias.anomalia_mensal_temp_min
   const anoInicial = m.anual[0].ano
@@ -72,9 +89,19 @@ function Pagina({ m, r }: { m: Metricas; r: Reanalise | null }) {
             </h1>
             <p className={`resposta veredito-${resposta.veredito}`}>{resposta.titulo}</p>
             <p className="resposta-detalhe">{resposta.subtitulo}</p>
-            {longo && (
+            {(longo || resumoConv) && (
               <p className="resposta-longa">
-                {longo} <a href="#c6">Ver a reanálise</a>
+                {longo && (
+                  <>
+                    {longo} <a href="#c6">Ver a reanálise</a>
+                  </>
+                )}
+                {longo && resumoConv && ' '}
+                {resumoConv && (
+                  <>
+                    {resumoConv} <a href="#c8">Ver a estação convencional</a>
+                  </>
+                )}
               </p>
             )}
           </div>
@@ -238,9 +265,11 @@ function Pagina({ m, r }: { m: Metricas; r: Reanalise | null }) {
 
         {r && <CapituloReanalise m={m} r={r} />}
 
+        {c && <CapituloConvencional m={m} r={r} c={c} numeral={r ? 'VII' : 'VI'} />}
+
         <section className="capitulo agora-capitulo" aria-labelledby="c7">
           <header>
-            <span className="numeral">VII</span>
+            <span className="numeral">{r && c ? 'VIII' : r || c ? 'VII' : 'VI'}</span>
             <h2 id="c7">Agora em Teresina</h2>
             <p>O histórico do INMET chega com um ou dois meses de atraso. Para o presente, uma leitura por hora.</p>
           </header>
@@ -263,14 +292,188 @@ function Pagina({ m, r }: { m: Metricas; r: Reanalise | null }) {
             Vinte anos são pouco para clima, e só {validos.length} deles estão completos; 2025 não tem nenhum dado. A
             estação fica dentro da cidade, então parte do aquecimento pode ser da própria cidade em volta. Trocas de
             sensor não são documentadas nos arquivos públicos.
+            {c &&
+              ` A estação convencional ${c.estacao.codigo} (desde ${c.anual[0]?.ano ?? 1961}) amplia o histórico, mas tem lacunas longas (1968–1975 e 1985), ficou sem máxima a partir de 2022 e foi fechada pelo INMET.`}
           </p>
         </section>
         <p className="mono assinatura">
-          Fonte: INMET (dados históricos), ERA5 do Copernicus/ECMWF pelo Open-Meteo e OpenWeatherMap · atualizado em {m.gerado_em.split('-').reverse().join('/')} ·{' '}
+          Fonte: INMET (dados históricos{c ? ` e BDMEP ${c.estacao.codigo}` : ''}), ERA5 do Copernicus/ECMWF pelo Open-Meteo e OpenWeatherMap · atualizado em {m.gerado_em.split('-').reverse().join('/')} ·{' '}
           <a href={REPO}>código e método</a>
         </p>
       </footer>
     </>
+  )
+}
+
+function CapituloConvencional({
+  m,
+  r,
+  c,
+  numeral,
+}: {
+  m: Metricas
+  r: Reanalise | null
+  c: Convencional
+  numeral: string
+}) {
+  const anoInicio = c.anual[0]?.ano ?? 1961
+  const ultimoAnoAtivo = c.estacao.ultimo_dia ? Number(c.estacao.ultimo_dia.slice(0, 4)) : (c.anual.at(-1)?.ano ?? 2024)
+  const anualAtivo = c.anual.filter((a) => a.ano <= ultimoAnoAtivo)
+  const convMax = serieConvencional(c, 'temp_max_media').filter((p) => p.ano <= ultimoAnoAtivo)
+  const convMin = serieConvencional(c, 'temp_min_media').filter((p) => p.ano <= ultimoAnoAtivo)
+  const era5Max = r ? r.era5_anual.filter((a) => a.ano >= anoInicio).map((a) => ({ ano: a.ano, valor: a.temp_max_media })) : []
+  const era5Min = r ? r.era5_anual.filter((a) => a.ano >= anoInicio).map((a) => ({ ano: a.ano, valor: a.temp_min_media })) : []
+  const estacaoMax = serie(m, 'temp_max_media').filter((p) => p.valor !== null)
+  const estacaoMin = serie(m, 'temp_min_media').filter((p) => p.valor !== null)
+
+  const tMax = c.tendencias.convencional_temp_max
+  const tMin = c.tendencias.convencional_temp_min
+  const tEra5Max = c.tendencias.era5_mesmos_anos_temp_max
+  const tD40 = c.tendencias.convencional_dias_40
+  const compMax = comparacaoA312De(c, 'temp_max')
+  const compMin = comparacaoA312De(c, 'temp_min')
+  const divergentes = anosDivergenciaA312(c)
+  const covMax = resumoCobertura(c, 'temp_max_valido')
+  const rec40 = recordeDias40(c)
+  const estMin = textoEstabilidadeMin(c)
+
+  return (
+    <section className="capitulo" aria-labelledby="c8">
+      <header>
+        <span className="numeral">{numeral}</span>
+        <h2 id="c8">Desde {anoInicio}: a estação convencional</h2>
+        <p>
+          Antes da automática A312, o INMET mediu o tempo em Teresina com termômetros convencionais no mesmo terreno
+          (estação {c.estacao.codigo}, BDMEP). A série diária alcança seis décadas — com falhas longas e fechamento
+          recente — e permite testar o aquecimento em medições diretas, não só na reanálise.
+        </p>
+      </header>
+
+      <div className="dupla">
+        <SerieLonga
+          titulo="Média das máximas diárias"
+          convencional={convMax}
+          era5={era5Max}
+          estacao={estacaoMax}
+          tendencia={tMax}
+          cor="var(--sol)"
+          mostrarPreSatelite={false}
+          rotuloTendencia={`82578 (${tMax ? `${Math.round(tMax.x_inicio)}–${Math.round(tMax.x_fim)}` : anoInicio})`}
+        />
+        <SerieLonga
+          titulo="Média das mínimas diárias"
+          convencional={convMin}
+          era5={era5Min}
+          estacao={estacaoMin}
+          tendencia={tMin}
+          cor="var(--noite)"
+          mostrarPreSatelite={false}
+          rotuloTendencia={`82578 (${tMin ? `${Math.round(tMin.x_inicio)}–${Math.round(tMin.x_fim)}` : anoInicio})`}
+        />
+      </div>
+      <p className="legenda mono">
+        linha colorida e pontos: estação convencional {c.estacao.codigo} (faixas cinza: lacunas)
+        {era5Max.length > 0 && ' · linha cinza fina: ERA5'} · losangos: estação A312 · tracejado: tendência da {c.estacao.codigo}
+      </p>
+
+      <div className="conv-barras-bloco">
+        <h3 className="painel-titulo">
+          Dias com máxima ≥ {c.regras.dia_muito_quente_c} °C na convencional ({anoInicio}–{ultimoAnoAtivo})
+        </h3>
+        <Barras40 anual={anualAtivo} anoInicial={anoInicio} passoRotulo={10} rotuloAnoCompleto />
+        <p className="legenda mono">
+          barras cinza curtas: anos sem setembro, outubro e novembro válidos (não são zero)
+          {rec40 && ` · recorde na 82578: ${rec40.valor} dias em ${rec40.ano}`}
+          {tD40 &&
+            ` · tendência: ${comSinal(tD40.inclinacao_por_decada, 2)} dias/década (IC 95% ${comSinal(tD40.ic95_inferior, 2)} a ${comSinal(tD40.ic95_superior, 2)})`}
+        </p>
+      </div>
+
+      <section className="fatos" aria-label="Destaques da estação convencional">
+        {tMax && (
+          <article>
+            <span className="fato-numero">{comSinal(tMax.inclinacao_por_decada, 2)}°</span>
+            <p>
+              por década sobem as máximas da {c.estacao.codigo} ({Math.round(tMax.x_inicio)}–{Math.round(tMax.x_fim)},{' '}
+              {tMax.n} anos válidos), com IC 95% de {comSinal(tMax.ic95_inferior, 2)} a {comSinal(tMax.ic95_superior, 2)} °C
+              {tEra5Max && ` — nos mesmos anos, o ERA5 dá ${comSinal(tEra5Max.inclinacao_por_decada, 2)} °C`}.
+              {tMin && (
+                <>
+                  {' '}
+                  Nas mínimas ({comSinal(tMin.inclinacao_por_decada, 2)} °C, IC {comSinal(tMin.ic95_inferior, 2)} a{' '}
+                  {comSinal(tMin.ic95_superior, 2)}){' '}
+                  {tMin.significativa ? 'a subida também é significativa' : 'o sinal não é claro'}
+                  {c.estabilidade_vies_era5.temp_min?.mudanca_patamar && estMin
+                    ? `, e o viés contra o ERA5 varia ${estMin}`
+                    : ''}
+                  .
+                </>
+              )}
+            </p>
+          </article>
+        )}
+        {compMax && compMax.vies !== null && (
+          <article>
+            <span className="fato-numero">{comSinal(compMax.vies, 2)}°</span>
+            <p>
+              é a diferença média (convencional menos A312) nas máximas em {compMax.dias.toLocaleString('pt-BR')} dias em
+              comum (r = {num(compMax.correlacao, 2)}, REQM {num(compMax.reqm, 2)} °C
+              {compMin && compMin.vies !== null ? `; mínimas ${comSinal(compMin.vies, 2)} °C` : ''}).
+              {divergentes.length > 0 &&
+                ` Em ${divergentes.join(' e ')} a diferença passa de 1 °C, confirmando a falha de sensor da A312.`}
+            </p>
+          </article>
+        )}
+        {covMax && (
+          <article>
+            <span className="fato-numero">
+              {covMax.anosValidos}/{covMax.totalAnos}
+            </span>
+            <p>
+              anos entre {covMax.anoInicial} e {covMax.anoFinal} têm cobertura suficiente para a média das máximas —
+              faltam 1968–1975, 1985 e vários anos parciais. A estação está {c.estacao.situacao.toLowerCase()}
+              {covMax.ultimoAnoComMedicao ? `: a máxima parou depois de ${covMax.ultimoAnoComMedicao}` : ''} e o último
+              registro útil é de {dataBr(c.estacao.ultimo_dia)}.
+            </p>
+          </article>
+        )}
+      </section>
+
+      {c.vies_era5_por_decada.length > 0 && (
+        <details className="tabela">
+          <summary className="mono">viés convencional − ERA5 por década</summary>
+          <p className="nota-tabela">
+            Diferença média diária entre a convencional {c.estacao.codigo} e o ERA5 em cada década. Um viés estável
+            indica série sem degraus instrumentais; mudanças de patamar acima de {num(c.estabilidade_vies_era5.limite_amplitude_c)} °C
+            pedem cautela ao interpretar a tendência.
+          </p>
+          <div className="tabela-rolagem">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">década</th>
+                  <th scope="col">dias (máx.)</th>
+                  <th scope="col">viés máx. (°C)</th>
+                  <th scope="col">dias (mín.)</th>
+                  <th scope="col">viés mín. (°C)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {c.vies_era5_por_decada.map((d) => (
+                  <tr key={d.decada}>
+                    <th scope="row">{d.decada}s</th>
+                    <td>{d.dias_temp_max.toLocaleString('pt-BR')}</td>
+                    <td>{d.vies_temp_max !== null ? comSinal(d.vies_temp_max, 2) : '—'}</td>
+                    <td>{d.dias_temp_min.toLocaleString('pt-BR')}</td>
+                    <td>{d.vies_temp_min !== null ? comSinal(d.vies_temp_min, 2) : '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
+    </section>
   )
 }
 

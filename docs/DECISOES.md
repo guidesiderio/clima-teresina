@@ -2,6 +2,18 @@
 
 Formato: data, decisão, motivo, alternativas consideradas.
 
+## 2026-12-12 — `convencional.json` gerado uma vez e versionado, fora da atualização mensal
+
+- **Decisão:** o comando `clima-teresina convencional` roda localmente e o `painel/public/dados/convencional.json` vai para o git. Ele não entra no `tudo` nem no `atualizar-historico.yml`; o CSV do BDMEP fica em `data/raw/bdmep/` (fora do git), com o passo a passo do pedido no README.
+- **Motivo:** o BDMEP entrega os dados por um link enviado por e-mail, sem URL estável para o Actions baixar, e a estação foi fechada (último dado em 2024-12-07), então a série não muda mais. As comparações com a A312 e o ERA5 usam só anos até 2024, que também não mudam.
+- **Alternativas:** versionar o CSV (890 KB) para o Actions recalcular tudo todo mês (recalcularia números que não mudam e põe dado bruto no git, contra a regra do projeto); automatizar o pedido pelo formulário do BDMEP (depende de ler a caixa de e-mail).
+
+## 2026-12-12 — Regras de qualidade e cobertura da estação convencional
+
+- **Decisão:** mesmas faixas físicas da A312 (`qualidade.FAIXAS`), máxima menor que a mínima descarta as duas, mês válido com 80 % dos dias **por variável** (a máxima acaba em 2021 e a mínima vai até 2024), ano válido com 10 meses válidos, dias de 40 °C e noites de 25 °C só com setembro a novembro válidos e contagem escalada pela cobertura do mês, médias anuais por climatologia + anomalia média. O viés contra o ERA5 é medido por década e chamado de estável se variar até 0,5 °C entre décadas com pelo menos 365 dias.
+- **Motivo:** usar as regras da A312 deixa as duas estações comparáveis; a cobertura por variável aproveita as mínimas de 2022–2024 sem inventar máximas. O viés por década é o jeito mais simples de achar degraus de instrumento numa série de 60 anos sem metadados de troca.
+- **Alternativas:** exigir as duas temperaturas no mesmo dia (perderia 3 anos de mínimas); corrigir os degraus das mínimas por homogeneização (fora do escopo; a análise só avisa que a tendência das mínimas não é confiável).
+
 ## 2026-12-12 — Coleta horária fica com buracos, documentados
 
 - **Decisão (do Guilherme):** aceitar os buracos da coleta em vez de trazer um agendador externo. O `coleta.yml` continua nos minutos 17 e 47 com a guarda da hora corrente (não custa nada quando não dispara); a limitação foi para o README e o rodapé do painel deixou de prometer leitura de hora em hora.

@@ -17,8 +17,8 @@ Definida com o Guilherme em 2026-12-11. O projeto termina quando todos os itens 
 **Base comum:** repositório público e sem segredos; README completo com o link do projeto no ar; projeto no ar e funcionando; CI verde.
 
 - [x] Painel, análise, coleta horária no Neon e atualização mensal automáticas.
-- [ ] Cadastro no BDMEP e pedido dos dados diários da estação 82578 desde 1961. *(Guilherme)*
-- [ ] Série da estação convencional integrada à análise e ao painel.
+- [x] Cadastro no BDMEP e pedido dos dados diários da estação 82578 desde 1961. *(PRO-8, 2026-12-12: feito pelo agente a pedido do Guilherme; o BDMEP só pede e-mail, sem cadastro)*
+- [x] Série da estação convencional integrada à análise e ao painel. *(PRO-9, 2026-12-12)*
 - [x] Repositórios `pipeline_weather` e `pergunte-aos-dados` apagados sem deixar link quebrado. *(2026-12-11: `pipeline_weather` na PRO-25, `pergunte-aos-dados` na PRO-26)*
 - [x] Agente texto → SQL (vindo do antigo `pergunte-aos-dados`, sem a fonte justiça) respondendo perguntas em português sobre a base local (DuckDB) e o Neon, com interface local e avaliação da taxa de acerto. *(PRO-21, PRO-22 e PRO-23, 2026-12-11. Em 2026-12-12, na PRO-27, trocado para o `gpt-6.1-terra` e o `gpt-6-luna`, depois que a OpenAI aposentou o `gpt-5-mini` e o `gpt-5-nano`)*
 

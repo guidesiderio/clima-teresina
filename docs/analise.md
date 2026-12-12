@@ -2,7 +2,8 @@
 
 Escrita em 2026-12-10 com os dados da estação automática A312 do INMET até 2026-11-30
 (`painel/public/dados/metricas.json`, gerado por `uv run clima-teresina metricas`) e a reanálise
-ERA5 até 2026-12-03 (`reanalise.json`). Os números mudam quando o INMET republica o ano corrente;
+ERA5 até 2026-12-03 (`reanalise.json`). A seção da estação convencional 82578 foi acrescentada
+em 2026-12-12 (`convencional.json`, gerado por `uv run clima-teresina convencional`). Os números mudam quando o INMET republica o ano corrente;
 rode os comandos de novo para atualizar.
 
 ## Resposta curta
@@ -82,6 +83,50 @@ máximas bem abaixo do ERA5 (−1,28 e −0,79 °C, contra +0,0 a +0,7 nos vizin
 também inverte o sinal (+0,33 °C, contra cerca de −1,2 nos outros anos). O clima regional não
 mostra nada parecido nesses anos.
 
+## O que a estação convencional (82578) acrescenta
+
+A estação convencional do INMET funcionou no mesmo terreno da A312, com termômetros de máxima e
+mínima lidos por observador. A série diária veio do BDMEP (pedido em 2026-12-12) e vai de
+1961-01-01 a 2024-12-07; a estação consta como fechada. Nenhum valor caiu fora das faixas físicas
+e não há máxima menor que a mínima.
+
+**Cobertura.** Não há temperatura de 1968 a 1975 nem em 1985; a máxima para em 2021 e a mínima
+segue até 2024. Entram na média anual das máximas 46 dos 64 anos (1961–2020), na das mínimas 41,
+e 48 anos têm setembro a novembro completos para contar dias de 40 °C.
+
+**Tendências por década (IC 95%, com correção de autocorrelação):**
+
+| Série | Tendência | Mesmos anos no ERA5 |
+|---|---|---|
+| Média das máximas (46 anos) | **+0,16 °C** (+0,03 a +0,28) | +0,24 °C (+0,14 a +0,35) |
+| Média das mínimas (41 anos) | +0,06 °C (−0,13 a +0,26) | +0,10 °C (+0,02 a +0,18) |
+| Dias com máxima ≥ 40 °C (48 anos) | **+0,4 dia** (+0,07 a +0,74) | — |
+| Noites com mínima ≥ 25 °C (46 anos) | **+2,7 noites** (+0,25 a +5,15) | — |
+
+Pela primeira vez a subida das máximas aparece numa medição direta e com significância: menor
+que a do ERA5 nos mesmos anos, mas do mesmo sinal. Os dias de 40 °C eram raros (0 a 2 por ano até
+2004) e ficaram mais frequentes depois: 4 em 2005, 6 em 2012 e o recorde da série, 12 em 2015.
+
+**Comparação com a A312 (convencional − A312, dias válidos em comum):** máximas +0,21 °C (REQM
+1,06 °C, r = 0,92, 4.159 dias) e mínimas −0,24 °C (REQM 1,11, r = 0,77). Por ano, a diferença fica
+entre −0,6 e +0,6 °C, com três exceções que confirmam o que a reanálise já apontava:
+
+- **2008 e 2018:** a convencional mede máximas 1,35 °C acima e mínimas 1,47 °C abaixo da A312.
+  É o problema de sensor da A312 nesses dois anos (máxima baixa e mínima alta), agora visto por
+  um termômetro no mesmo terreno.
+- **2020 e 2021:** a diferença nas máximas vira −0,41 e −0,33 °C, depois de ficar positiva de 2014
+  a 2019. É o degrau da A312 em 2019–2020 visto de outro jeito: a automática passou a medir mais
+  quente também em relação à convencional, não só em relação ao ERA5.
+
+**Viés contra o ERA5 por década.** Nas máximas ele fica entre +0,12 e +0,57 °C (amplitude de
+0,45 °C, abaixo do limite de 0,5 °C adotado para chamar de estável). Nas mínimas varia de −1,62
+(anos 1980) a −0,30 °C (anos 2020), uma amplitude de 1,32 °C: a série de mínimas da convencional
+tem degraus instrumentais ou de leitura, e a tendência dela não deve ser levada ao pé da letra.
+
+**Dados estranhos que passaram nos filtros.** Mínimas de 11,1 °C em 2007-09-01 e 2007-09-02 e de
+11,9 °C em 1981-06-11 parecem erro de digitação de 10 °C (21,1 e 21,9 °C); em 2000-11-18 a média
+compensada (27,0 °C) passa da máxima (26,9 °C). São poucos dias e não mexem nas médias.
+
 ## Por que "ainda não dá para cravar"
 
 - **Poucos anos completos.** De 2004 a 2026 só 12 anos passam no critério de cobertura (2008,
@@ -113,13 +158,12 @@ mostra nada parecido nesses anos.
 - **Estação dentro da cidade.** A A312 fica em área urbana; parte de qualquer aquecimento pode
   ser da cidade crescendo em volta (ilha de calor), não do clima regional.
 - **Série curta para clima.** O normal climatológico usa 30 anos. A estação convencional de
-  Teresina (82578) tem dados desde os anos 1960, mas só no BDMEP, com cadastro (ver
-  `PENDENCIAS-PARA-VOCE.md`).
+  Teresina (82578) cobre 1961–2024, mas com 8 anos seguidos sem dado (1968–1975), a máxima parando
+  em 2021 e mínimas com degraus contra o ERA5 (ver acima).
 - **Coleta contínua é outra fonte.** A OpenWeatherMap mistura modelo e estações próprias para o
   centro da cidade; serve para mostrar o presente, não para emendar na série do INMET.
 
 ## Próximos passos que melhorariam a resposta
 
-- Integrar a série da estação convencional, se o Guilherme pedir os dados ao BDMEP.
 - Repetir a análise a cada ano: com 3 a 5 anos a mais, o intervalo das máximas deve estreitar o
   bastante para uma conclusão.

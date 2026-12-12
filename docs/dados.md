@@ -23,8 +23,10 @@ a 2026. Não há estação de Teresina nos zips de 2000 a 2003.
 
 A estação **convencional** de Teresina (código OMM 82578), que tem séries desde a década de
 1960, não está nesses zips: os dados convencionais ficam no BDMEP
-(<https://bdmep.inmet.gov.br/>), que exige cadastro e envia os arquivos por e-mail. Ficou
-registrado em `PENDENCIAS-PARA-VOCE.md`.
+(<https://bdmep.inmet.gov.br/>), que pede só um e-mail e manda por ele o link de confirmação e
+depois o zip. O CSV diário (UTF-8, `;`, decimal com ponto, `null` nos faltantes, `;` sobrando no
+fim da linha, cabeçalho `Chave: valor` antes da linha `Data Medicao;...`) é lido por
+`convencional.py`; veja o README para o passo a passo do pedido.
 
 Nome do arquivo dentro do zip: `INMET_NE_PI_A312_TERESINA_<DD-MM-AAAA>_A_<DD-MM-AAAA>.CSV`.
 De 2004 a 2019 e em 2025 o arquivo fica numa pasta com o ano (`2019/INMET_...`); em 2020-2024 e

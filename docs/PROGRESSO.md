@@ -2,6 +2,15 @@
 
 Entradas mais recentes no topo.
 
+## 2026-12-12 — PRO-8 e PRO-9: estação convencional 82578 pedida e integrada
+
+Implementado com o Antigravity (`gemini-4-neon-high`), 0 rodada(s) de correção. O Claude fez o pedido ao BDMEP, escreveu a especificação, revisou (um texto fixo do painel virou condicional), conferiu os números por fora, olhou o painel no navegador e cuidou dos docs.
+
+- PRO-8 (era tarefa do Guilherme, feita pelo agente a pedido dele): o BDMEP não pede cadastro, só um e-mail para confirmação e entrega. Pedido de dados diários da 82578 de 1961-01-01 a 2026-12-11 (precipitação, máxima, média compensada, mínima, umidade média e mínima), confirmado pelo Gmail; o zip chegou em 1 minuto. CSV em `data/raw/bdmep/teresina_82578.csv` (fora do git). A estação consta como fechada; último dia no arquivo 2025-04-24, último com dado 2024-12-07.
+- PRO-9: `convencional.py` (parser por nome de coluna, faixas físicas, cobertura por variável, médias anuais por climatologia + anomalia, dias de 40 °C e noites de 25 °C escalados, comparação com a A312 e com o ERA5 por década, tendências), comando `clima-teresina convencional`, `painel/public/dados/convencional.json` e capítulo "Desde 1961: a estação convencional" no painel.
+- Resultado: máximas da convencional +0,16 °C/década (IC +0,03 a +0,28, 46 anos), dias ≥ 40 °C +0,4/década; mínimas sem tendência clara e com viés contra o ERA5 variando 1,3 °C entre décadas. A comparação com a A312 confirma o problema de sensor de 2008 e 2018 e o degrau de 2020.
+- 416 testes Python passando (4 pulados; 15 novos), 34 do painel (Vitest).
+
 ## 2026-12-12 — PRO-24: buracos da coleta aceitos e documentados
 
 - Medição: nenhuma das ~21 execuções agendadas rodou nas ~10,5 h depois da mudança para os minutos 17 e 47; desde 2026-12-10, 1 de ~56. `leituras` tem 2 leituras em 2026-12-10 e 2 em 2026-12-11.

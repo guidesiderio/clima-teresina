@@ -849,6 +849,14 @@ tbody th {
   .barra.recorde .valor {
     font-size: 26px;
   }
+
+  .barras-longa .valor {
+    font-size: 13px;
+  }
+
+  .barras-longa .barra.recorde .valor {
+    font-size: 17px;
+  }
 }
 
 /* ——— Reanálise ——— */
@@ -879,6 +887,34 @@ tbody th {
 
 .serie-era5 {
   stroke-width: 1.8;
+}
+
+.serie-era5-ref {
+  stroke-width: 1.4;
+  opacity: 0.72;
+}
+
+.ponto-conv {
+  stroke-width: 1;
+}
+
+.barras-longa .valor {
+  font-size: 10px;
+}
+
+.barras-longa .barra.recorde .valor {
+  font-size: 13px;
+}
+
+.conv-barras-bloco {
+  margin-top: clamp(28px, 5vw, 44px);
+}
+
+.conv-barras-bloco h3 {
+  margin: 0 0 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--tinta);
+  font-size: 1em;
 }
 
 .losango {

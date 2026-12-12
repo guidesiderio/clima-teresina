@@ -1,8 +1,9 @@
 # Clima de Teresina
 
 Histórico horário da estação automática do INMET em Teresina (A312, desde 2004-11-24),
-comparado com a reanálise ERA5 desde 1940 e somado a uma coleta contínua do clima atual pela
-OpenWeatherMap, para responder uma pergunta simples:
+comparado com a estação convencional do mesmo terreno (82578, série diária de 1961 a 2024), com a
+reanálise ERA5 desde 1940 e somado a uma coleta contínua do clima atual pela OpenWeatherMap,
+para responder uma pergunta simples:
 **Teresina está mais quente?**
 
 **Painel publicado:** <https://clima-teresina.vercel.app>
@@ -24,6 +25,11 @@ Resumo de [`docs/analise.md`](docs/analise.md), com dados até 2026-11-30:
 - **Na escala de décadas, sim.** Na reanálise ERA5 a média das máximas sobe **+0,29 °C por
   década desde 1961** (IC 95% de +0,17 a +0,41) e a das mínimas +0,16 °C (+0,06 a +0,26). A
   normal de 1991–2020 tem máximas 1,1 °C acima da de 1961–1990.
+- **Medido no termômetro, também sim nas máximas.** A estação convencional 82578, no mesmo
+  terreno da A312, mostra as máximas subindo **+0,16 °C por década** em 46 anos válidos entre
+  1961 e 2020 (IC 95% de +0,03 a +0,28) e os dias ≥ 40 °C subindo +0,4 por década (recorde de 12
+  dias em 2015). As mínimas dela não mostram tendência clara (+0,06 °C, de −0,13 a +0,26), e o
+  viés dela contra o ERA5 nas mínimas muda até 1,3 °C entre décadas.
 - **A estação sozinha ainda não permite cravar.** Descontada a
   época do ano, a máxima diária sobe **+0,5 °C por década** desde 2005, com intervalo de 95% de
   −0,3 a +1,3 °C (corrigido pela autocorrelação). As mínimas não mudaram (+0,0 °C por década).
@@ -61,6 +67,9 @@ flowchart LR
         OM["Open-Meteo<br/>ERA5 e ERA5-Land desde 1940"] -- "blocos de 10 anos" --> ERA["data/processed/era5<br/>Parquet diário"]
         ERA --> DUCK
         DUCK --> RJSON["painel/public/dados<br/>reanalise.json"]
+        BDMEP["BDMEP (pedido por e-mail)<br/>estação convencional 82578"] --> BCSV["data/raw/bdmep<br/>CSV diário 1961–2025"]
+        BCSV -- "convencional<br/>(uma vez, local)" --> DUCK
+        DUCK --> CJSON["painel/public/dados<br/>convencional.json"]
     end
 
     subgraph "Coleta contínua"
@@ -75,6 +84,7 @@ flowchart LR
 
     JSON --> SPA
     RJSON --> SPA
+    CJSON --> SPA
     NEON --> API --> SPA
 
     subgraph "Agente texto → SQL (local)"
@@ -107,6 +117,12 @@ flowchart LR
   sem chave), compara dia a dia com a A312 (viés, REQM, correlação diária e das anomalias
   mensais), mede o viés de cada ano, preenche os meses inválidos da estação com ERA5 corrigido
   pelo viés daquele mês e calcula as tendências desde 1961 e 1979.
+- **Estação convencional** (`convencional.py`): lê o CSV diário do BDMEP da estação 82578
+  (colunas pelo nome, `null` como nulo), aplica as faixas físicas e descarta máxima menor que a
+  mínima, avalia a cobertura mês a mês por variável, calcula médias anuais, dias ≥ 40 °C e noites
+  ≥ 25 °C com as mesmas regras da A312, compara dia a dia com a A312 e por década com o ERA5 e
+  estima as tendências. Como a estação foi fechada e o CSV não vem de download automático, o
+  `convencional.json` é gerado uma vez, localmente, e versionado.
 - **Coleta** (`coleta.py`, `.github/workflows/coleta.yml`): uma leitura por hora da
   OpenWeatherMap gravada no Neon, com a resposta bruta em `jsonb`. O workflow tenta duas vezes
   por hora; a segunda tentativa sai sem chamar a API se a hora já tiver leitura.
@@ -144,6 +160,15 @@ uv run clima-teresina reanalise   # ERA5 desde 1940 (~5 min) e painel/public/dad
 ```
 
 `reanalise --sem-baixar` refaz só a comparação com o Parquet do ERA5 já baixado.
+
+A estação convencional não tem download automático: peça em <https://bdmep.inmet.gov.br/> (só
+e-mail, sem cadastro) os dados **diários** da estação **TERESINA (82578)** desde 1961-01-01, com
+separador decimal ponto, salve o CSV em `data/raw/bdmep/teresina_82578.csv` e rode, depois de
+`processar` e `reanalise`:
+
+```bash
+uv run clima-teresina convencional   # painel/public/dados/convencional.json
+```
 
 Os dados ficam em `data/` (fora do git) e são recriados pelos comandos acima.
 
@@ -334,7 +359,10 @@ unificada): resumos em
   ficou de fora (decisão em [`docs/DECISOES.md`](docs/DECISOES.md)).
 - **A coleta contínua é outra fonte.** A OpenWeatherMap mistura modelo e estações; serve para
   mostrar o presente, não para emendar na série do INMET.
-- **A estação convencional (82578)**, com dados desde os anos 1960, depende de um pedido ao
-  BDMEP (ver [`PENDENCIAS-PARA-VOCE.md`](PENDENCIAS-PARA-VOCE.md)).
+- **A estação convencional (82578) tem lacunas longas e foi fechada.** Não há temperatura de
+  1968 a 1975 nem em 1985, a máxima para em 2021 e o último registro útil é de 2024-12-07; só 46
+  dos 64 anos entram na média das máximas. O viés dela contra o ERA5 nas mínimas muda até 1,3 °C
+  entre décadas, então a tendência das mínimas dela não é confiável. Algumas mínimas parecem
+  erro de digitação de 10 °C (11,1 °C em 2007-09-01 e 2007-09-02) e passam nas faixas físicas.
 
 Detalhes e números em [`docs/analise.md`](docs/analise.md).
