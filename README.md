@@ -64,7 +64,7 @@ flowchart LR
     end
 
     subgraph "Coleta contínua"
-        GHA["GitHub Actions<br/>cron a cada hora"] --> OWM["OpenWeatherMap<br/>clima atual"]
+        GHA["GitHub Actions<br/>cron 2× por hora (muitas puladas)"] --> OWM["OpenWeatherMap<br/>clima atual"]
         GHA -- "insert idempotente<br/>(cidade + horário observado)" --> NEON[("Neon Postgres<br/>schema clima_teresina")]
     end
 
@@ -325,9 +325,13 @@ unificada): resumos em
 - **A reanálise não substitui a estação:** grade de 28 km, extremos suavizados (não serve para
   contar dias de 40 °C) e mínimas mensais mal acompanhadas (r = 0,29 nas anomalias).
 - **Estação dentro da cidade:** parte de qualquer aquecimento pode ser ilha de calor urbana.
-- **A coleta horária tem buracos.** O GitHub atrasa ou descarta crons de repositórios com pouca
-  atividade: no primeiro dia e meio (2026-12-10 e 11) só 1 de cerca de 35 execuções agendadas
-  rodou. O workflow agora tenta duas vezes por hora; horas sem leitura continuam possíveis.
+- **A coleta horária tem buracos grandes.** O agendamento do GitHub Actions é de melhor esforço e,
+  neste repositório, quase não dispara: de 2026-12-10 05h UTC a 2026-12-12 04h UTC só 1 de cerca
+  de 56 execuções agendadas rodou (nenhuma das ~21 depois que o workflow passou a tentar duas vezes
+  por hora), e a tabela `leituras` recebeu 2 leituras por dia, a maioria de execuções manuais. A
+  base recente serve para mostrar a última leitura e a faixa de valores, não uma série horária
+  contínua. Um agendador externo chamando `workflow_dispatch` resolveria, mas exige conta nova e
+  ficou de fora (decisão em [`docs/DECISOES.md`](docs/DECISOES.md)).
 - **A coleta contínua é outra fonte.** A OpenWeatherMap mistura modelo e estações; serve para
   mostrar o presente, não para emendar na série do INMET.
 - **A estação convencional (82578)**, com dados desde os anos 1960, depende de um pedido ao

@@ -1,2 +1,2 @@
 EM_ANDAMENTO
-Painel no ar (https://clima-teresina.vercel.app). Agente texto → SQL com CLI, interface local e avaliação, usando gpt-6.1-terra e gpt-6-luna desde a PRO-27. Falta a estação convencional (depende do pedido ao BDMEP); PRO-24 (coleta horária) aguarda decisão sobre agendador.
+Painel no ar (https://clima-teresina.vercel.app). Agente texto → SQL com CLI, interface local e avaliação, usando gpt-6.1-terra e gpt-6-luna desde a PRO-27. Coleta horária com buracos documentados (PRO-24). Falta a estação convencional (depende do pedido ao BDMEP).

@@ -2,6 +2,12 @@
 
 Entradas mais recentes no topo.
 
+## 2026-12-12 — PRO-24: buracos da coleta aceitos e documentados
+
+- Medição: nenhuma das ~21 execuções agendadas rodou nas ~10,5 h depois da mudança para os minutos 17 e 47; desde 2026-12-10, 1 de ~56. `leituras` tem 2 leituras em 2026-12-10 e 2 em 2026-12-11.
+- Decisão do Guilherme: aceitar os buracos (segundo ramo do critério de aceite), sem agendador externo. Registrada em `docs/DECISOES.md`.
+- Limitação reescrita no README com os números; diagrama e rodapé do painel ("agendada de hora em hora no GitHub Actions, que pula boa parte das execuções") não prometem mais leitura horária.
+
 ## 2026-12-12 — PRO-27: agente com os modelos que substituem o gpt-5-mini e o gpt-5-nano
 
 Implementado com o Antigravity (`gemini-4-neon-high`), 0 rodada(s) de correção. O Claude conferiu os modelos e preços, escreveu a especificação, revisou, testou de verdade e cuidou dos docs.

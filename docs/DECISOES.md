@@ -2,6 +2,12 @@
 
 Formato: data, decisão, motivo, alternativas consideradas.
 
+## 2026-12-12 — Coleta horária fica com buracos, documentados
+
+- **Decisão (do Guilherme):** aceitar os buracos da coleta em vez de trazer um agendador externo. O `coleta.yml` continua nos minutos 17 e 47 com a guarda da hora corrente (não custa nada quando não dispara); a limitação foi para o README e o rodapé do painel deixou de prometer leitura de hora em hora.
+- **Motivo:** nas ~10,5 h depois da mudança de 2026-12-11 (PRO-24), nenhuma das ~21 execuções agendadas rodou; somando desde 2026-12-10, foi 1 de ~56. O cron do GitHub é de melhor esforço e não há saída gratuita dentro do GitHub. As alternativas exigem conta nova ou guardar um token do GitHub fora daqui, e a coleta é complemento do histórico do INMET, não a base da análise.
+- **Alternativas:** cron-job.org ou parecido chamando `workflow_dispatch` (conta nova e token fora daqui); cron do Cloudflare Workers ou do Google Cloud Scheduler (mesma ideia, conta ou projeto em outro provedor); cron da Vercel (no plano Hobby, no máximo uma vez por dia).
+
 ## 2026-12-12 — Agente com `gpt-6.1-terra` e `gpt-6-luna` no lugar do `gpt-5-mini` e do `gpt-5-nano`
 
 - **Decisão:** os modelos permitidos passam a ser `gpt-6.1-terra` (padrão, "mais preciso") e `gpt-6-luna` ("mais barato"), com `reasoning.effort` `low` como antes. O custo passa a contar a escrita em cache (`usage.input_tokens_details.cache_write_tokens`). A reserva por pergunta da interface deixou de ser um número fixo e é calculada da tabela de preços: 8 chamadas com 15 000 tokens de entrada cobrados como escrita em cache e 2 500 de saída no modelo mais caro (US$ 0,25).

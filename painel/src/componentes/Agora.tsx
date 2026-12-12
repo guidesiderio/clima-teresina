@@ -78,7 +78,7 @@ export function Agora({ m }: { m: Metricas }) {
       </dl>
       <Faixa leituras={dados.leituras} horas={dados.horas} fim={recebidoEm} />
       <p className="mono agora-rodape">
-        {dados.total} leituras desde setembro de 2026 · OpenWeatherMap, de hora em hora pelo GitHub Actions. A API
+        {dados.total} leituras desde setembro de 2026 · OpenWeatherMap, agendada de hora em hora no GitHub Actions, que pula boa parte das execuções (há horas e dias sem leitura). A API
         mede o centro da cidade com modelo e estações próprias, não o termômetro do INMET: compare tendências, não décimos.
       </p>
     </div>
