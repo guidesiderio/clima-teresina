@@ -2,6 +2,10 @@
 
 Entradas mais recentes no topo.
 
+## 2026-12-12 — Projeto concluído
+
+Com o ok do Guilherme, o projeto `clima-teresina` foi marcado como `Completed` no Linear e o `STATUS` passou a `CONCLUIDO`. Daqui em diante só entra manutenção (algo que quebrou), não melhorias novas.
+
 ## 2026-12-12 — PRO-10: revisão de segredos e repositório público
 
 Feito pelo Claude direto (era tarefa do Guilherme, pedida ao agente).
