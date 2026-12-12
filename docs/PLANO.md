@@ -14,7 +14,7 @@ Pergunta que responde: Teresina está mais quente? Quantos dias acima de 40 °C 
 
 Definida com o Guilherme em 2026-12-11. O projeto termina quando todos os itens abaixo estiverem marcados; depois disso só entra manutenção (algo que quebrou), não melhorias novas. Itens fora do escopo não são sugeridos.
 
-**Base comum:** repositório público e sem segredos; README completo com o link do projeto no ar; projeto no ar e funcionando; CI verde.
+**Base comum:** repositório público e sem segredos; README completo com o link do projeto no ar; projeto no ar e funcionando; CI verde. *(Repositório público desde 2026-12-12, PRO-10, depois de revisar o histórico.)*
 
 - [x] Painel, análise, coleta horária no Neon e atualização mensal automáticas.
 - [x] Cadastro no BDMEP e pedido dos dados diários da estação 82578 desde 1961. *(PRO-8, 2026-12-12: feito pelo agente a pedido do Guilherme; o BDMEP só pede e-mail, sem cadastro)*

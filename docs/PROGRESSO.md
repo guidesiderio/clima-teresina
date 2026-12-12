@@ -2,6 +2,16 @@
 
 Entradas mais recentes no topo.
 
+## 2026-12-12 — PRO-10: revisão de segredos e repositório público
+
+Feito pelo Claude direto (era tarefa do Guilherme, pedida ao agente).
+
+- Revisão: os valores de `DATABASE_URL`, `DATABASE_URL_UNPOOLED` (inclusive senha e host separados), `OPENWEATHER_API_KEY` e `OPENAI_API_KEY` do `.env` foram procurados em todo o conteúdo e em todas as mensagens dos 46 commits: nenhum achado. Busca por padrões de chave (`sk-`, `npg_`, `ghp_`, `AKIA`, chave privada, URL de Postgres com senha) só achou as URLs falsas dos testes. `.env`, `data/` e `.vercel/` estão no `.gitignore` e nunca foram versionados.
+- Workflows: o CI de pull request não usa segredos; `DATABASE_URL` e `OPENWEATHER_API_KEY` só entram nos workflows agendados ou manuais, e os logs recentes não mostram a URL do banco.
+- O e-mail do Guilherme aparece como autor dos commits e no `pyproject.toml`; já é público nos commits dos outros repositórios dele, então ficou como está.
+- `gh repo edit --visibility public`: repositório aberto em https://github.com/guidesiderio/clima-teresina. Com isso os minutos do Actions deixam de contar na cota (ver a decisão de 2026-12-11 sobre a coleta).
+- Com isso todos os itens da definição de pronto estão marcados; falta o "ok" do Guilherme para dar o projeto como concluído.
+
 ## 2026-12-12 — PRO-8 e PRO-9: estação convencional 82578 pedida e integrada
 
 Implementado com o Antigravity (`gemini-4-neon-high`), 0 rodada(s) de correção. O Claude fez o pedido ao BDMEP, escreveu a especificação, revisou (um texto fixo do painel virou condicional), conferiu os números por fora, olhou o painel no navegador e cuidou dos docs.
