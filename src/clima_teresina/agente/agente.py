@@ -132,6 +132,7 @@ FERRAMENTAS: list[dict[str, Any]] = [
 
 ESTRATEGIAS = ("esquema_no_prompt", "ferramentas")
 VERSOES = ("v1", "v2")
+MAX_PASSOS_PADRAO = 8
 
 
 @dataclass
@@ -157,6 +158,7 @@ class RespostaAgente:
     erros_sql: int = 0
     tokens_entrada: int = 0
     tokens_entrada_cache: int = 0
+    tokens_entrada_escrita_cache: int = 0
     tokens_saida: int = 0
     custo_usd: float = 0.0
     segundos: float = 0.0
@@ -170,7 +172,7 @@ class Agente:
         cliente: ClienteLLM,
         executor: Executor,
         estrategia: str = "esquema_no_prompt",
-        max_passos: int = 8,
+        max_passos: int = MAX_PASSOS_PADRAO,
         max_erros_sql: int = 3,
         linhas_para_o_modelo: int = 30,
         versao: str = "v1",
@@ -236,6 +238,7 @@ class Agente:
                 r.chamadas_modelo += 1
                 r.tokens_entrada += resposta.tokens_entrada
                 r.tokens_entrada_cache += resposta.tokens_entrada_cache
+                r.tokens_entrada_escrita_cache += resposta.tokens_entrada_escrita_cache
                 r.tokens_saida += resposta.tokens_saida
                 anterior = resposta.id
                 if not resposta.chamadas:
@@ -316,7 +319,13 @@ class Agente:
             return r
         finally:
             r.segundos = time.perf_counter() - inicio
-            r.custo_usd = custo_usd(r.modelo, r.tokens_entrada, r.tokens_entrada_cache, r.tokens_saida)
+            r.custo_usd = custo_usd(
+                r.modelo,
+                r.tokens_entrada,
+                r.tokens_entrada_cache,
+                r.tokens_saida,
+                r.tokens_entrada_escrita_cache,
+            )
 
     def _rodar_ferramenta(self, nome: str, argumentos: dict[str, Any]) -> tuple[Any, bool]:
         try:

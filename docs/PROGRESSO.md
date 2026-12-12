@@ -2,6 +2,16 @@
 
 Entradas mais recentes no topo.
 
+## 2026-12-12 — PRO-27: agente com os modelos que substituem o gpt-5-mini e o gpt-5-nano
+
+Implementado com o Antigravity (`gemini-4-neon-high`), 0 rodada(s) de correção. O Claude conferiu os modelos e preços, escreveu a especificação, revisou, testou de verdade e cuidou dos docs.
+
+- Modelos: `gpt-6.1-terra` (padrão) e `gpt-6-luna`, os substitutos indicados pela OpenAI. Não aparecem em `GET /v1/models` desta chave, mas respondem pela Responses API com function calling. A sugestão da tarefa (`gpt-5.4-mini`/`gpt-5.4-nano`) ficou de fora: o nano já tem desligamento marcado para 2027-04-01 (ver `docs/DECISOES.md`).
+- O custo passa a contar a escrita em cache (`cache_write_tokens`), cobrada a partir do GPT-5.6. A reserva por pergunta da interface sai da tabela de preços (US$ 0,25 no pior caso do terra).
+- CLI usa `MODELO_PADRAO`/`MODELOS_PERMITIDOS` do `llm.py`; `agente/__init__.py` passou a importar sob demanda para a CLI não carregar DuckDB e PyArrow à toa.
+- 401 testes passando, 4 pulados. Conferido de verdade: "Qual foi o mês mais quente de 2019?" → novembro, 30,0 °C (CLI, terra, US$ 0,0049); última leitura do Neon pela CLI com o luna (US$ 0,0006); interface respondendo a uma sugestão nas fontes `local` e `neon`.
+- A avaliação não foi refeita (fora da tarefa); os números do README são dos modelos antigos.
+
 ## 2026-12-11 — PRO-26: pergunte-aos-dados apagado
 
 Pedida "com o Antigravity"; como a parte de código era só texto e o resto eram exclusões que o Antigravity não pode fazer, o Guilherme preferiu que o Claude fizesse direto.

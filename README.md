@@ -78,7 +78,7 @@ flowchart LR
     NEON --> API --> SPA
 
     subgraph "Agente texto → SQL (local)"
-        AG["Agente texto → SQL<br/>(gpt-5-mini / gpt-5-nano)"]
+        AG["Agente texto → SQL<br/>(gpt-6.1-terra / gpt-6-luna)"]
         ADB["data/processed/agente.duckdb<br/>diario, mensal, anual"]
         CLI["CLI: clima-teresina perguntar"]
         UI["Interface local (Streamlit)<br/>streamlit_app.py"]
@@ -116,7 +116,7 @@ flowchart LR
   responde citando o SQL. Consulta o banco DuckDB local (`diario`, `mensal`, `anual`, as mesmas
   tabelas exportadas para o Neon) ou o Neon (que tem também `leituras`). O executor aceita só
   um SELECT, abre o banco em modo somente leitura e bloqueia acesso a arquivos e funções de
-  sistema. Usa só `gpt-5-mini` ou `gpt-5-nano`, com teto de tokens, de passos e de gasto na
+  sistema. Usa só `gpt-6.1-terra` ou `gpt-6-luna`, com teto de tokens, de passos e de gasto na
   interface local em Streamlit.
 - **Painel** (`painel/`): página estática com os agregados do histórico e uma função serverless
   que lê as últimas 72 horas da coleta no Neon (a URL do banco fica só no servidor).
@@ -197,8 +197,8 @@ uv run ruff check . && uv run ruff format --check .
 O projeto inclui um agente texto → SQL que recebe perguntas em português sobre o clima de
 Teresina, escreve um `SELECT` somente leitura, executa a consulta e devolve a resposta com o SQL
 usado, a tabela do resultado, os passos do agente, o custo e a latência. **Roda só localmente**
-(não vai para a Vercel) e precisa de `OPENAI_API_KEY` no `.env` (cada pergunta custa cerca de
-US$ 0,002 com o `gpt-5-mini`).
+(não vai para a Vercel) e precisa de `OPENAI_API_KEY` no `.env` (em 2026-12-12 cada pergunta custou
+entre US$ 0,002 e US$ 0,006 com o `gpt-6.1-terra` e menos de US$ 0,001 com o `gpt-6-luna`).
 
 Prepare o banco DuckDB local (uma vez, a partir dos Parquets gerados por `processar`) e abra a
 interface em Streamlit, que inicia em <http://localhost:8501>:
@@ -215,7 +215,7 @@ uv run clima-teresina perguntar "Qual foi o mês mais quente de 2019?"
 uv run clima-teresina perguntar --fonte neon "Qual era a temperatura na última leitura?"
 ```
 
-Opções da CLI: `--modelo gpt-5-nano`, `--json`, `--estrategia ferramentas` (o modelo explora o
+Opções da CLI: `--modelo gpt-6-luna` (mais barato; o padrão é o `gpt-6.1-terra`), `--json`, `--estrategia ferramentas` (o modelo explora o
 esquema com ferramentas em vez de recebê-lo no prompt) e `--versao v1` (prompt sem exemplos).
 
 **Duas fontes disponíveis:**
@@ -229,8 +229,9 @@ esquema com ferramentas em vez de recebê-lo no prompt) e `--versao v1` (prompt 
 
 **Limites e tetos de gasto (interface):**
 
-- Modelos permitidos: `gpt-5-mini` (mais preciso) e `gpt-5-nano` (mais barato), sempre com prompt
-  `v2`.
+- Modelos permitidos: `gpt-6.1-terra` (mais preciso) e `gpt-6-luna` (mais barato), sempre com
+  prompt `v2`. São os substitutos que a OpenAI indicou para o `gpt-5-mini` e o `gpt-5-nano`,
+  aposentados em 2026-12-11.
 - Limite de 300 caracteres por pergunta.
 - `PERGUNTE_LIMITE_SESSAO`: máximo de perguntas por sessão do navegador (padrão `20`).
 - `PERGUNTE_TETO_DIARIO_USD`: teto diário em dólares somando todas as sessões (padrão `0.50`).
@@ -260,8 +261,8 @@ Comandos:
 
 ```bash
 uv run clima-teresina referencias --fonte local --verificar            # confere o gabarito local
-uv run clima-teresina avaliar --modelo gpt-5-mini --repeticoes 3 --teto 0.15
-uv run clima-teresina avaliar --fonte local --modelo gpt-5-nano --teto 0.10
+uv run clima-teresina avaliar --modelo gpt-6.1-terra --repeticoes 3 --teto 0.15
+uv run clima-teresina avaliar --fonte local --modelo gpt-6-luna --teto 0.10
 uv run clima-teresina resumo --saida avaliacao/resultados/RESUMO.md    # agrupa rodadas em Markdown
 ```
 
@@ -291,7 +292,9 @@ Acurácia por categoria (todas as rodadas):
 - **Os dois modelos foram aposentados durante a medição.** No meio da 3ª rodada do mini, a OpenAI
   passou a responder 404 ("deprecated") para o `gpt-5-mini` e o `gpt-5-nano`. Essa rodada ficou em
   [`avaliacao/resultados/invalidas/`](avaliacao/resultados/invalidas/), fora da tabela; por isso o
-  mini tem 2 rodadas. A troca para os modelos que os substituem é outra tarefa.
+  mini tem 2 rodadas. Desde 2026-12-12 o agente usa os substitutos (`gpt-6.1-terra` e
+  `gpt-6-luna`); os números acima continuam sendo os medidos nos modelos antigos e a avaliação
+  nos novos ainda não foi refeita.
 - **Erros que sobraram:** o nano cai na armadilha de lacunas (c42: ordena o ano pela média das
   máximas em vez da média, 1/3; c41 e c43, 2/3), às vezes não chega a um SQL final (c35, 0/3) e
   erra comparações e agregações isoladas. O mini errou uma vez (c26, terminou sem SQL).

@@ -12,14 +12,14 @@ from clima_teresina import coleta
 from clima_teresina.agente import interface
 from clima_teresina.agente.agente import Agente, Passo, RespostaAgente
 from clima_teresina.agente.executor import ExecutorDuckDB, ResultadoSQL
-from clima_teresina.agente.llm import ChamadaFerramenta, RespostaLLM
+from clima_teresina.agente.llm import MODELOS_PERMITIDOS, ChamadaFerramenta, RespostaLLM, custo_usd
 
 APP = str(Path(__file__).resolve().parents[1] / "streamlit_app.py")
 SQL = "SELECT count(*) AS dias FROM diario"
 
 
 class ModeloRoteirizado:
-    modelo = "gpt-5-mini"
+    modelo = "gpt-6.1-terra"
 
     def __init__(self) -> None:
         self.roteiro = [
@@ -110,7 +110,7 @@ def test_mensagem_da_resposta_e_resumo_custo():
         tokens_saida=10,
         custo_usd=0.0012,
         segundos=3.21,
-        modelo="gpt-5-mini",
+        modelo="gpt-6.1-terra",
         erros_sql=1,
     )
     m = interface.mensagem_da_resposta(r)
@@ -120,7 +120,7 @@ def test_mensagem_da_resposta_e_resumo_custo():
     assert m["passos"][0]["erro"] and "```sql" in m["passos"][1]["detalhe"]
 
     resumo = interface.resumo_custo(m)
-    assert "gpt-5-mini" in resumo
+    assert "gpt-6.1-terra" in resumo
     assert "3,2 s" in resumo
     assert "110 tokens" in resumo
     assert "US$ 0,0012" in resumo
@@ -150,6 +150,16 @@ def test_gasto_diario_reservas_simultaneas_nao_furam_o_teto():
     aceitas = sum(m is None for m in motivos)
     assert aceitas == 7  # 7 x 0,07 = 0,49
     assert gasto.gasto_usd <= 0.50
+
+
+def test_reserva_por_pergunta_cobre_pior_caso_de_todos_os_modelos():
+    assert tuple(interface.MODELOS) == MODELOS_PERMITIDOS
+    assert interface.RESERVA_POR_PERGUNTA_USD == 0.25
+    entrada_pior_caso = 8 * 15_000
+    saida_pior_caso = 8 * 2_500
+    for modelo in MODELOS_PERMITIDOS:
+        pior_caso = custo_usd(modelo, entrada_pior_caso, 0, saida_pior_caso, escrita_cache=entrada_pior_caso)
+        assert pior_caso <= interface.RESERVA_POR_PERGUNTA_USD
 
 
 def test_texto_interrupcao_nao_mostra_mensagem_crua_da_api():

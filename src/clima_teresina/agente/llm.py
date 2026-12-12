@@ -11,16 +11,15 @@ import os
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
-from clima_teresina import coleta
-
-# Preço em dólares por milhão de tokens (entrada, entrada em cache, saída).
-# Fonte: páginas dos modelos em developers.openai.com/api/docs/models (conferido em 2026-12-09).
-PRECOS_USD_POR_MILHAO: dict[str, tuple[float, float, float]] = {
-    "gpt-5-mini": (0.25, 0.025, 2.00),
-    "gpt-5-nano": (0.05, 0.005, 0.40),
+# Preço em dólares por milhão de tokens (entrada, leitura de cache, escrita de cache, saída).
+# Fonte: páginas dos modelos em developers.openai.com/api/docs/models (conferido em 2026-12-12).
+PRECOS_USD_POR_MILHAO: dict[str, tuple[float, float, float, float]] = {
+    "gpt-6.1-terra": (1.00, 0.05, 1.25, 5.00),
+    "gpt-6-luna": (0.10, 0.01, 0.125, 0.50),
 }
 MODELOS_PERMITIDOS: tuple[str, ...] = tuple(PRECOS_USD_POR_MILHAO)
-MODELO_PADRAO = "gpt-5-mini"
+MODELO_PADRAO = "gpt-6.1-terra"
+MAX_TOKENS_SAIDA_PADRAO = 2500
 
 
 @dataclass
@@ -37,6 +36,7 @@ class RespostaLLM:
     texto: str = ""
     tokens_entrada: int = 0
     tokens_entrada_cache: int = 0
+    tokens_entrada_escrita_cache: int = 0
     tokens_saida: int = 0
 
 
@@ -67,12 +67,20 @@ def ler_argumentos(texto: str | None) -> dict[str, Any]:
     return argumentos if isinstance(argumentos, dict) else {ARGUMENTOS_INVALIDOS: True}
 
 
-def custo_usd(modelo: str, entrada: int, entrada_cache: int, saida: int) -> float:
+def custo_usd(
+    modelo: str,
+    entrada: int,
+    entrada_cache: int,
+    saida: int,
+    escrita_cache: int = 0,
+) -> float:
     preco = PRECOS_USD_POR_MILHAO.get(modelo)
     if preco is None:
         return 0.0
-    sem_cache = max(entrada - entrada_cache, 0)
-    return (sem_cache * preco[0] + entrada_cache * preco[1] + saida * preco[2]) / 1_000_000
+    sem_cache = max(entrada - entrada_cache - escrita_cache, 0)
+    return (
+        sem_cache * preco[0] + entrada_cache * preco[1] + escrita_cache * preco[2] + saida * preco[3]
+    ) / 1_000_000
 
 
 class ClienteOpenAI:
@@ -82,12 +90,14 @@ class ClienteOpenAI:
         self,
         modelo: str = MODELO_PADRAO,
         esforco: str = "low",
-        max_tokens_saida: int = 2500,
+        max_tokens_saida: int = MAX_TOKENS_SAIDA_PADRAO,
         timeout_s: float = 60.0,
     ) -> None:
         if modelo not in MODELOS_PERMITIDOS:
             raise ValueError(f"Modelo não permitido: {modelo!r}. Use {MODELOS_PERMITIDOS}.")
         from openai import OpenAI
+
+        from clima_teresina import coleta
 
         coleta.carregar_env()
         if not (os.environ.get("OPENAI_API_KEY") or "").strip():
@@ -128,5 +138,6 @@ class ClienteOpenAI:
             texto=resposta.output_text or "",
             tokens_entrada=uso.input_tokens if uso else 0,
             tokens_entrada_cache=(getattr(detalhes, "cached_tokens", 0) or 0) if detalhes else 0,
+            tokens_entrada_escrita_cache=(getattr(detalhes, "cache_write_tokens", 0) or 0) if detalhes else 0,
             tokens_saida=uso.output_tokens if uso else 0,
         )

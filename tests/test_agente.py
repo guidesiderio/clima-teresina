@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from datetime import date
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -11,7 +12,14 @@ from clima_teresina import cli, coleta, exportar_neon, metricas
 from clima_teresina.agente.agente import Agente, resposta_em_json, verificar_resultado
 from clima_teresina.agente.executor import ExecutorDuckDB, ResultadoSQL
 from clima_teresina.agente.fontes import preparar_banco
-from clima_teresina.agente.llm import ChamadaFerramenta, ClienteOpenAI, RespostaLLM, custo_usd, ler_argumentos
+from clima_teresina.agente.llm import (
+    MODELO_PADRAO,
+    ChamadaFerramenta,
+    ClienteOpenAI,
+    RespostaLLM,
+    custo_usd,
+    ler_argumentos,
+)
 from clima_teresina.processar import gravar_particoes
 from clima_teresina.qualidade import conectar
 
@@ -19,7 +27,7 @@ from clima_teresina.qualidade import conectar
 class ModeloSimulado:
     """Devolve respostas roteirizadas e guarda o que recebeu a cada passo."""
 
-    modelo = "gpt-5-mini"
+    modelo = "gpt-6.1-terra"
 
     def __init__(self, roteiro: list[RespostaLLM | Exception]) -> None:
         self.roteiro = list(roteiro)
@@ -73,7 +81,7 @@ def test_fluxo_feliz_sql_e_resposta(executor):
     assert r.resultado is not None and r.resultado.colunas == ["dias"]
     assert r.chamadas_modelo == 2 and r.erros_sql == 0
     assert r.tokens_entrada == 2000 and r.tokens_saida == 200
-    assert r.custo_usd == pytest.approx(custo_usd("gpt-5-mini", 2000, 0, 200))
+    assert r.custo_usd == pytest.approx(custo_usd("gpt-6.1-terra", 2000, 0, 200))
     # O segundo passo continua do primeiro e leva o resultado da consulta.
     segundo = modelo.recebido[1]
     assert segundo["anterior"] == "r1"
@@ -210,15 +218,128 @@ def test_estrategia_versao_e_fonte_invalidas(executor):
 
 def test_custo_e_modelos_permitidos(monkeypatch):
     assert custo_usd("outro", 10, 0, 10) == 0.0
-    assert custo_usd("gpt-5-nano", 1_000_000, 0, 1_000_000) == pytest.approx(0.45)
+    assert custo_usd("gpt-6-luna", 1_000_000, 0, 1_000_000) == pytest.approx(0.60)
+    # 500k sem cache (0,10) + 200k leitura (0,01) + 300k escrita (0,125) + 1M saída (0,50) = 0,5895
+    assert custo_usd("gpt-6-luna", 1_000_000, 200_000, 1_000_000, escrita_cache=300_000) == pytest.approx(
+        0.5895
+    )
+    # Se leitura + escrita passarem da entrada, a parcela sem cache zera (não fica negativa).
+    assert custo_usd("gpt-6.1-terra", 100_000, 60_000, 0, escrita_cache=60_000) == pytest.approx(
+        (60_000 * 0.05 + 60_000 * 1.25) / 1_000_000
+    )
 
-    with pytest.raises(ValueError, match="Modelo não permitido"):
-        ClienteOpenAI(modelo="gpt-5")
+    for aposentado in ("gpt-5", "gpt-5-mini", "gpt-5-nano"):
+        with pytest.raises(ValueError, match="Modelo não permitido"):
+            ClienteOpenAI(modelo=aposentado)
 
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     monkeypatch.setattr(coleta, "carregar_env", lambda *_args, **_kwargs: None)
     with pytest.raises(RuntimeError, match="OPENAI_API_KEY"):
-        ClienteOpenAI(modelo="gpt-5-mini")
+        ClienteOpenAI(modelo="gpt-6.1-terra")
+
+
+def test_cliente_openai_le_cache_write_tokens(monkeypatch):
+    import openai
+
+    parametros_recebidos: list[dict[str, Any]] = []
+    respostas_falsas = [
+        SimpleNamespace(
+            id="resp_1",
+            output=[
+                SimpleNamespace(
+                    type="function_call",
+                    name="executar_sql",
+                    arguments='{"plano": "contar", "sql": "SELECT 1"}',
+                    call_id="call_1",
+                )
+            ],
+            output_text="",
+            usage=SimpleNamespace(
+                input_tokens=1500,
+                input_tokens_details=SimpleNamespace(cached_tokens=200, cache_write_tokens=450),
+                output_tokens=120,
+            ),
+        ),
+        SimpleNamespace(
+            id="resp_2",
+            output=[],
+            output_text="ok",
+            usage=SimpleNamespace(
+                input_tokens=500,
+                input_tokens_details=SimpleNamespace(cached_tokens=None, cache_write_tokens=None),
+                output_tokens=20,
+            ),
+        ),
+    ]
+
+    class FakeResponses:
+        def create(self, **kwargs: Any) -> Any:
+            parametros_recebidos.append(kwargs)
+            return respostas_falsas.pop(0)
+
+    class FakeOpenAI:
+        def __init__(self, **_kwargs: Any) -> None:
+            self.responses = FakeResponses()
+
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-teste-falso")
+    monkeypatch.setattr(coleta, "carregar_env", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(openai, "OpenAI", FakeOpenAI)
+
+    cliente = ClienteOpenAI()
+    assert cliente.modelo == MODELO_PADRAO
+
+    r1 = cliente.responder("inst", [{"role": "user", "content": "?"}], [])
+    assert r1.tokens_entrada == 1500
+    assert r1.tokens_entrada_cache == 200
+    assert r1.tokens_entrada_escrita_cache == 450
+    assert r1.tokens_saida == 120
+    assert parametros_recebidos[0]["model"] == "gpt-6.1-terra"
+    assert parametros_recebidos[0]["reasoning"] == {"effort": "low"}
+
+    r2 = cliente.responder("inst", [], [], anterior="resp_1")
+    assert r2.tokens_entrada_cache == 0
+    assert r2.tokens_entrada_escrita_cache == 0
+    assert parametros_recebidos[1]["previous_response_id"] == "resp_1"
+
+
+def test_agente_soma_escrita_em_cache_entre_passos_e_inclui_no_custo(executor):
+    modelo = ModeloSimulado(
+        [
+            RespostaLLM(
+                id="r1",
+                chamadas=[
+                    ChamadaFerramenta("executar_sql", {"plano": "contar dias", "sql": SQL_CONTAGEM}, "c1")
+                ],
+                tokens_entrada=1000,
+                tokens_entrada_cache=200,
+                tokens_entrada_escrita_cache=300,
+                tokens_saida=100,
+            ),
+            RespostaLLM(
+                id="r2",
+                chamadas=[
+                    ChamadaFerramenta(
+                        "responder",
+                        {"resposta": "Há dias medidos.", "sql": SQL_CONTAGEM, "encontrou_resposta": True},
+                        "c2",
+                    )
+                ],
+                tokens_entrada=1200,
+                tokens_entrada_cache=400,
+                tokens_entrada_escrita_cache=100,
+                tokens_saida=50,
+            ),
+        ]
+    )
+    r = Agente(modelo, executor).perguntar("Quantos dias há?")
+    assert r.tokens_entrada == 2200
+    assert r.tokens_entrada_cache == 600
+    assert r.tokens_entrada_escrita_cache == 400
+    assert r.tokens_saida == 150
+    esperado = custo_usd("gpt-6.1-terra", 2200, 600, 150, escrita_cache=400)
+    sem_escrita = custo_usd("gpt-6.1-terra", 2200, 600, 150)
+    assert esperado > sem_escrita
+    assert r.custo_usd == pytest.approx(esperado)
 
 
 # --- Versão 2 do prompt: regras, exemplos e verificação ---------------------------------
@@ -374,7 +495,7 @@ def test_cli_preparar_agente_e_pasta_vazia(tmp_path, capsys):
 def test_cli_perguntar_com_modelo_simulado_texto_e_json(banco_agente_mini, monkeypatch, capsys):
     from clima_teresina.agente import llm
 
-    def fake_openai(modelo: str = "gpt-5-mini") -> ModeloSimulado:
+    def fake_openai(modelo: str = "gpt-6.1-terra") -> ModeloSimulado:
         simulado = ModeloSimulado(
             [
                 chamada("executar_sql", 1, plano="contar dias", sql=SQL_CONTAGEM),
@@ -400,7 +521,7 @@ def test_cli_perguntar_com_modelo_simulado_texto_e_json(banco_agente_mini, monke
             "--banco",
             str(banco_agente_mini),
             "--modelo",
-            "gpt-5-nano",
+            "gpt-6-luna",
         ]
     )
     assert codigo == 0
@@ -408,7 +529,7 @@ def test_cli_perguntar_com_modelo_simulado_texto_e_json(banco_agente_mini, monke
     assert "Foram encontrados dias no histórico." in out
     assert "SQL usado:" in out
     assert SQL_CONTAGEM in out
-    assert "gpt-5-nano" in out
+    assert "gpt-6-luna" in out
 
     codigo_json = cli.main(
         [
@@ -439,3 +560,16 @@ def test_cli_perguntar_sem_openai_api_key_devolve_erro_e_codigo_1(banco_agente_m
     codigo = cli.main(["perguntar", "Qual a máxima?", "--banco", str(banco_agente_mini)])
     assert codigo == 1
     assert "OPENAI_API_KEY" in capsys.readouterr().err
+
+
+def test_cli_aceita_modelo_novo_e_rejeita_aposentado():
+    parser = cli.construir_parser()
+    assert parser.parse_args(["perguntar", "Oi?"]).modelo == MODELO_PADRAO
+    assert parser.parse_args(["perguntar", "Oi?", "--modelo", "gpt-6-luna"]).modelo == "gpt-6-luna"
+    assert parser.parse_args(["avaliar"]).modelo == MODELO_PADRAO
+    assert parser.parse_args(["avaliar", "--modelo", "gpt-6-luna"]).modelo == "gpt-6-luna"
+
+    for argv in (["perguntar", "Oi?", "--modelo", "gpt-5-mini"], ["avaliar", "--modelo", "gpt-5-mini"]):
+        with pytest.raises(SystemExit) as erro:
+            parser.parse_args(argv)
+        assert erro.value.code == 2

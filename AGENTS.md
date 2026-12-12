@@ -82,5 +82,5 @@ Para os detalhes do `agy` (flags, modelos, permissões no Windows 10, armadilhas
 - GitHub: `guidesiderio/clima-teresina`, privado até a tarefa de torná-lo público. Para segredos de Actions use `gh secret set NOME --body "$valor"` lendo do `.env`.
 - Vercel: CLI logada; publicar em produção é permitido. Variáveis de ambiente pela `vercel env add`. Registre a URL publicada no README.
 - Neon (Postgres): quando houver `DATABASE_URL` no `.env`, use o schema com o nome do projeto (com `_` no lugar de `-`). Nunca apague nem altere tabelas fora dele (a tabela `public.clima_atual` veio do antigo `pipeline_weather`, já apagado; só leia).
-- OpenAI: quando houver `OPENAI_API_KEY`, use modelos baratos (`gpt-5-mini` ou `gpt-5-nano`), limite tokens de saída e evite laços que chamem a API sem teto. Em código publicado, a chave fica só no servidor.
+- OpenAI: quando houver `OPENAI_API_KEY`, use modelos baratos (`gpt-6-luna` ou `gpt-6.1-terra`, que substituíram o `gpt-5-nano` e o `gpt-5-mini` em 2026-12-11), limite tokens de saída e evite laços que chamem a API sem teto. Em código publicado, a chave fica só no servidor.
 - Não contrate serviço pago nem crie conta nova. Prefira planos gratuitos.

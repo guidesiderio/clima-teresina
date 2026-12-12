@@ -395,6 +395,8 @@ def cmd_tudo(args: argparse.Namespace) -> int:
 
 
 def construir_parser() -> argparse.ArgumentParser:
+    from clima_teresina.agente.llm import MODELO_PADRAO, MODELOS_PERMITIDOS
+
     parser = argparse.ArgumentParser(prog="clima-teresina", description=__doc__)
     parser.add_argument("-v", "--verboso", action="store_true", help="mostra o log detalhado")
     parser.add_argument("--pasta-csv", type=Path, default=PASTA_CSV)
@@ -447,7 +449,7 @@ def construir_parser() -> argparse.ArgumentParser:
     perguntar = sub.add_parser("perguntar", help="faz uma pergunta em português ao agente texto → SQL")
     perguntar.add_argument("pergunta", help="pergunta em português sobre o clima de Teresina")
     perguntar.add_argument("--fonte", default="local", choices=("local", "neon"))
-    perguntar.add_argument("--modelo", default="gpt-5-mini", choices=("gpt-5-mini", "gpt-5-nano"))
+    perguntar.add_argument("--modelo", default=MODELO_PADRAO, choices=MODELOS_PERMITIDOS)
     perguntar.add_argument("--banco", type=Path, default=None, help="arquivo DuckDB da fonte local")
     perguntar.add_argument(
         "--estrategia", default="esquema_no_prompt", choices=("esquema_no_prompt", "ferramentas")
@@ -457,7 +459,7 @@ def construir_parser() -> argparse.ArgumentParser:
     perguntar.set_defaults(func=cmd_perguntar)
 
     avaliar = sub.add_parser("avaliar", help="roda o agente nas perguntas de avaliação")
-    avaliar.add_argument("--modelo", default="gpt-5-mini", choices=("gpt-5-mini", "gpt-5-nano"))
+    avaliar.add_argument("--modelo", default=MODELO_PADRAO, choices=MODELOS_PERMITIDOS)
     avaliar.add_argument("--fonte", default="neon", choices=("local", "neon"))
     avaliar.add_argument("--banco", type=Path, default=None, help="arquivo DuckDB da fonte local")
     avaliar.add_argument(

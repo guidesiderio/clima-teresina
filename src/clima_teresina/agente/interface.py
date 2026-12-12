@@ -8,6 +8,7 @@ a resposta a partir do histórico (texto, SQL, tabela, passos, custo) sem rodar 
 from __future__ import annotations
 
 import datetime as dt
+import math
 import os
 import threading
 import uuid
@@ -15,7 +16,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from clima_teresina.agente.agente import Agente, Passo, RespostaAgente
+from clima_teresina.agente.agente import MAX_PASSOS_PADRAO, Agente, Passo, RespostaAgente
 from clima_teresina.agente.executor import Executor
 from clima_teresina.agente.fontes import (
     BANCO_LOCAL,
@@ -24,13 +25,19 @@ from clima_teresina.agente.fontes import (
     preparar_banco,
 )
 from clima_teresina.agente.fontes import criar_executor as _criar_executor_fonte
-from clima_teresina.agente.llm import ClienteLLM, ClienteOpenAI
+from clima_teresina.agente.llm import (
+    MAX_TOKENS_SAIDA_PADRAO,
+    MODELOS_PERMITIDOS,
+    ClienteLLM,
+    ClienteOpenAI,
+    custo_usd,
+)
 
 PASTA_HORARIO = Path("data") / "processed" / "horario"
 
 MODELOS: dict[str, str] = {
-    "gpt-5-mini": "gpt-5-mini (mais preciso)",
-    "gpt-5-nano": "gpt-5-nano (mais barato)",
+    "gpt-6.1-terra": "gpt-6.1-terra (mais preciso)",
+    "gpt-6-luna": "gpt-6-luna (mais barato)",
 }
 VERSAO_PROMPT = "v2"
 # Teto por sessão do navegador: protege a chave da API contra uso exagerado.
@@ -38,9 +45,29 @@ LIMITE_PERGUNTAS_SESSAO = int(os.environ.get("PERGUNTE_LIMITE_SESSAO", "20"))
 # Teto do servidor inteiro por dia (todas as sessões somadas): recarregar a página zera o
 # limite da sessão, mas não este.
 TETO_DIARIO_USD = float(os.environ.get("PERGUNTE_TETO_DIARIO_USD", "0.50"))
-# Pior caso de uma pergunta (8 chamadas com prompt cheio e saída longa no gpt-5-mini),
-# reservado antes de chamar o modelo e acertado pelo custo real depois.
-RESERVA_POR_PERGUNTA_USD = 0.07
+_TOKENS_ENTRADA_PIOR_CASO = 15_000
+
+
+def _reserva_por_pergunta_usd() -> float:
+    """Calcula a reserva de pior caso de uma pergunta no modelo mais caro.
+
+    Conta: `MAX_PASSOS_PADRAO` (8) chamadas, cada uma com 15 000 tokens de entrada todos
+    cobrados como escrita de cache (120 000 no total) e `MAX_TOKENS_SAIDA_PADRAO` (2 500)
+    tokens de saída (20 000 no total), arredondado para cima em 2 casas decimais.
+    Com `gpt-6.1-terra` (1,25/1M escrita de cache, 5,00/1M saída): 0,15 + 0,10 = US$ 0,25.
+    """
+    entrada_total = MAX_PASSOS_PADRAO * _TOKENS_ENTRADA_PIOR_CASO
+    saida_total = MAX_PASSOS_PADRAO * MAX_TOKENS_SAIDA_PADRAO
+    pior_caso = max(
+        custo_usd(modelo, entrada_total, 0, saida_total, escrita_cache=entrada_total)
+        for modelo in MODELOS_PERMITIDOS
+    )
+    return math.ceil(round(pior_caso * 100, 6)) / 100
+
+
+# Pior caso de uma pergunta no modelo mais caro, reservado antes de chamar o modelo e acertado
+# pelo custo real depois.
+RESERVA_POR_PERGUNTA_USD = _reserva_por_pergunta_usd()
 MAX_CARACTERES_PERGUNTA = 300
 
 ROTULOS_FONTE: dict[str, str] = {

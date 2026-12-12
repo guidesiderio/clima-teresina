@@ -36,7 +36,7 @@ def _resposta(texto="", linhas=None, encontrou=True, custo=0.01, interrompido=No
         encontrou_resposta=encontrou,
         custo_usd=custo,
         segundos=1.0,
-        modelo="gpt-5-mini",
+        modelo="gpt-6.1-terra",
         interrompido=interrompido,
     )
 
@@ -95,7 +95,7 @@ class AgenteFalso:
     instrucoes = ""
 
     class cliente:
-        modelo = "gpt-5-mini"
+        modelo = "gpt-6.1-terra"
 
     def perguntar(self, pergunta):
         if pergunta == "Previsão?":
@@ -141,7 +141,7 @@ def test_resumo_junta_rodadas_e_aponta_perguntas_instaveis(tmp_path):
     grupos = agrupar(carregar_rodadas(arquivos))
     assert len(grupos) == 1
     g = grupos[0]
-    assert g.chave == "local · gpt-5-mini · esquema_no_prompt · v2" and g.n_perguntas == 2
+    assert g.chave == "local · gpt-6.1-terra · esquema_no_prompt · v2" and g.n_perguntas == 2
     assert g.acuracias == pytest.approx([1.0, 0.5, 1.0])
     assert g.acertos_por_pergunta()["c01"] == (2, 3)
     texto = resumo_markdown(grupos)
@@ -167,7 +167,7 @@ def test_recorrigir_aplica_gabarito_novo_a_rodada_gravada(tmp_path):
 class ClienteFalsoAvaliacao:
     """ClienteLLM determinístico que responde direto via ferramenta `responder` com custo controlado."""
 
-    def __init__(self, modelo: str = "gpt-5-mini", tokens_saida: int = 5000) -> None:
+    def __init__(self, modelo: str = "gpt-6.1-terra", tokens_saida: int = 5000) -> None:
         self.modelo = modelo
         self.tokens_saida = tokens_saida
         self.chamadas = 0
@@ -241,7 +241,7 @@ def test_cli_avaliar_local_pula_so_neon_e_grava_md_e_json(banco_agente_mini, tmp
 
     monkeypatch.setattr(modulo_perguntas, "ARQUIVO_PERGUNTAS", arquivo_yaml)
     monkeypatch.setattr(modulo_rodada, "PASTA_RESULTADOS", pasta_res)
-    monkeypatch.setattr(llm, "ClienteOpenAI", lambda modelo="gpt-5-mini": ClienteFalsoAvaliacao(modelo))
+    monkeypatch.setattr(llm, "ClienteOpenAI", lambda modelo="gpt-6.1-terra": ClienteFalsoAvaliacao(modelo))
 
     codigo = cli.main(
         [
@@ -251,7 +251,7 @@ def test_cli_avaliar_local_pula_so_neon_e_grava_md_e_json(banco_agente_mini, tmp
             "--banco",
             str(banco_agente_mini),
             "--modelo",
-            "gpt-5-mini",
+            "gpt-6.1-terra",
             "--paralelo",
             "1",
             "--teto",
@@ -288,12 +288,15 @@ def test_cli_avaliar_repeticoes_respeita_teto_total(banco_agente_mini, tmp_path,
     pasta_res = tmp_path / "resultados"
     _gravar_yaml_teste(arquivo_yaml, esperado_anos)
 
-    # Com gpt-5-mini ($2/1M saída), 5000 tokens de saída ≈ $0.01025 por pergunta (~$0.0205 por rodada).
-    # Com teto total de $0.035 e 3 repetições, a 2ª rodada atinge o teto e a 3ª não chega a rodar.
+    # Com gpt-6.1-terra ($1/1M entrada, $5/1M saída), 1000 de entrada + 5000 de saída = $0.026 por
+    # pergunta ($0.052 por rodada). Com teto total de $0.07 e 3 repetições, a 2ª rodada atinge o
+    # teto depois da 1ª pergunta ($0.078), pula a 2ª e a 3ª repetição não chega a rodar.
     monkeypatch.setattr(modulo_perguntas, "ARQUIVO_PERGUNTAS", arquivo_yaml)
     monkeypatch.setattr(modulo_rodada, "PASTA_RESULTADOS", pasta_res)
     monkeypatch.setattr(
-        llm, "ClienteOpenAI", lambda modelo="gpt-5-mini": ClienteFalsoAvaliacao(modelo, tokens_saida=5000)
+        llm,
+        "ClienteOpenAI",
+        lambda modelo="gpt-6.1-terra": ClienteFalsoAvaliacao(modelo, tokens_saida=5000),
     )
 
     codigo = cli.main(
@@ -304,25 +307,25 @@ def test_cli_avaliar_repeticoes_respeita_teto_total(banco_agente_mini, tmp_path,
             "--banco",
             str(banco_agente_mini),
             "--modelo",
-            "gpt-5-mini",
+            "gpt-6.1-terra",
             "--repeticoes",
             "3",
             "--paralelo",
             "1",
             "--teto",
-            "0.035",
+            "0.07",
         ]
     )
     assert codigo == 0
     saida = capsys.readouterr().out
-    assert "Teto de US$ 0.04 atingido; parando." in saida or "atingido; parando." in saida
+    assert "Teto de US$ 0.07 atingido; parando." in saida
     jsons = sorted(pasta_res.glob("*.json"))
     assert len(jsons) == 2
     gasto_total = sum(json.loads(j.read_text(encoding="utf-8"))["custo_total"] for j in jsons)
-    assert gasto_total >= 0.035
+    assert gasto_total >= 0.07
     # A segunda rodada teve pelo menos uma pergunta pulada pelo teto restante.
     ultima = json.loads(jsons[-1].read_text(encoding="utf-8"))
-    assert ultima["puladas"] or len(jsons) < 3
+    assert ultima["puladas"] == ["c02"]
 
 
 class ExecutorNeonFalso:
@@ -362,10 +365,10 @@ def test_cli_avaliar_neon_recalcula_gabarito_ao_vivo(tmp_path, monkeypatch, caps
     monkeypatch.setattr(modulo_rodada, "PASTA_RESULTADOS", pasta_res)
     monkeypatch.setattr(fontes, "criar_executor", lambda fonte, banco=None: executor_falso)
     monkeypatch.setattr(
-        llm, "ClienteOpenAI", lambda modelo="gpt-5-mini": ClienteFalsoAvaliacao(modelo, tokens_saida=100)
+        llm, "ClienteOpenAI", lambda modelo="gpt-6.1-terra": ClienteFalsoAvaliacao(modelo, tokens_saida=100)
     )
 
-    codigo = cli.main(["avaliar", "--fonte", "neon", "--modelo", "gpt-5-mini", "--paralelo", "1"])
+    codigo = cli.main(["avaliar", "--fonte", "neon", "--modelo", "gpt-6.1-terra", "--paralelo", "1"])
     assert codigo == 0
     saida = capsys.readouterr().out
     assert "Respostas de referência recalculadas agora: n01" in saida
@@ -404,7 +407,7 @@ def test_cli_resumo_recorrigir_e_referencias(banco_agente_mini, tmp_path, monkey
     _md, js_local = salvar(r_local, pasta_res)
     saida_resumo = tmp_path / "RESUMO.md"
     assert cli.main(["resumo", "--saida", str(saida_resumo)]) == 0
-    assert saida_resumo.exists() and "local · gpt-5-mini" in saida_resumo.read_text(encoding="utf-8")
+    assert saida_resumo.exists() and "local · gpt-6.1-terra" in saida_resumo.read_text(encoding="utf-8")
 
     # recorrigir pula fonte neon (ao vivo) e processa fonte local
     r_neon = rodar(AgenteFalso(), [P_NUM], avisar=lambda _: None, rotulo="r1")

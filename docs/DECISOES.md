@@ -2,6 +2,12 @@
 
 Formato: data, decisão, motivo, alternativas consideradas.
 
+## 2026-12-12 — Agente com `gpt-6.1-terra` e `gpt-6-luna` no lugar do `gpt-5-mini` e do `gpt-5-nano`
+
+- **Decisão:** os modelos permitidos passam a ser `gpt-6.1-terra` (padrão, "mais preciso") e `gpt-6-luna` ("mais barato"), com `reasoning.effort` `low` como antes. O custo passa a contar a escrita em cache (`usage.input_tokens_details.cache_write_tokens`). A reserva por pergunta da interface deixou de ser um número fixo e é calculada da tabela de preços: 8 chamadas com 15 000 tokens de entrada cobrados como escrita em cache e 2 500 de saída no modelo mais caro (US$ 0,25).
+- **Motivo:** a OpenAI aposentou o `gpt-5-mini` e o `gpt-5-nano` em 2026-12-11 (404). A página de descontinuações indica o `gpt-6.1-terra` e o `gpt-6-luna` como substitutos. Os dois não aparecem em `GET /v1/models` desta chave, mas respondem pela Responses API com function calling (conferido em 2026-12-12). Preços por milhão de tokens (entrada / leitura de cache / escrita de cache / saída): terra 1,00 / 0,05 / 1,25 / 5,00; luna 0,10 / 0,01 / 0,125 / 0,50. A partir do GPT-5.6 a OpenAI cobra a escrita em cache de 30 minutos (1,25× a entrada), que fica ligada por padrão; sem esse termo o custo registrado ficaria abaixo do cobrado.
+- **Alternativas:** `gpt-5.4-mini` (0,75 / 4,50) e `gpt-5.4-nano` (0,20 / 1,25), sugeridos na tarefa por aparecerem na lista da chave: o nano já está marcado como descontinuado (desligamento em 2027-04-01) e custa o dobro do luna. `gpt-5.6-luna` (0,20 / 1,20): também na lista, mas não é o substituto indicado e custa mais. A avaliação não foi refeita nos modelos novos (decisão do Guilherme em 2026-12-11); os números do README são dos modelos antigos.
+
 ## 2026-12-11 — Coleta com duas tentativas por hora e guarda da hora corrente
 
 - **Decisão:** o `coleta.yml` roda nos minutos 17 e 47. Antes de chamar a API, `coletar` confere se já há leitura com `extraido_em` na hora corrente; se houver, sai sem chamar a OpenWeatherMap e sem gravar. `clima-teresina coletar --forcar` ignora a guarda.
