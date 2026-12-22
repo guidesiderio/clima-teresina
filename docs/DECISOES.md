@@ -4,7 +4,7 @@ Formato: data, decisão, motivo, alternativas consideradas.
 
 ## 2026-12-12 — `convencional.json` gerado uma vez e versionado, fora da atualização mensal
 
-- **Decisão:** o comando `clima-teresina convencional` roda localmente e o `painel/public/dados/convencional.json` vai para o git. Ele não entra no `tudo` nem no `atualizar-historico.yml`; o CSV do BDMEP fica em `data/raw/bdmep/` (fora do git), com o passo a passo do pedido no README.
+- **Decisão:** o comando `clima-teresina convencional` roda localmente e o `painel/public/dados/convencional.json` vai para o git. Ele não entra no `tudo` nem no `atualizar-historico.yml`; o CSV do BDMEP fica em `data/raw/bdmep/` (fora do git), com o passo a passo do pedido em `docs/dados.md`.
 - **Motivo:** o BDMEP entrega os dados por um link enviado por e-mail, sem URL estável para o Actions baixar, e a estação foi fechada (último dado em 2024-12-07), então a série não muda mais. As comparações com a A312 e o ERA5 usam só anos até 2024, que também não mudam.
 - **Alternativas:** versionar o CSV (890 KB) para o Actions recalcular tudo todo mês (recalcularia números que não mudam e põe dado bruto no git, contra a regra do projeto); automatizar o pedido pelo formulário do BDMEP (depende de ler a caixa de e-mail).
 
@@ -24,7 +24,7 @@ Formato: data, decisão, motivo, alternativas consideradas.
 
 - **Decisão:** os modelos permitidos passam a ser `gpt-6.1-terra` (padrão, "mais preciso") e `gpt-6-luna` ("mais barato"), com `reasoning.effort` `low` como antes. O custo passa a contar a escrita em cache (`usage.input_tokens_details.cache_write_tokens`). A reserva por pergunta da interface deixou de ser um número fixo e é calculada da tabela de preços: 8 chamadas com 15 000 tokens de entrada cobrados como escrita em cache e 2 500 de saída no modelo mais caro (US$ 0,25).
 - **Motivo:** a OpenAI aposentou o `gpt-5-mini` e o `gpt-5-nano` em 2026-12-11 (404). A página de descontinuações indica o `gpt-6.1-terra` e o `gpt-6-luna` como substitutos. Os dois não aparecem em `GET /v1/models` desta chave, mas respondem pela Responses API com function calling (conferido em 2026-12-12). Preços por milhão de tokens (entrada / leitura de cache / escrita de cache / saída): terra 1,00 / 0,05 / 1,25 / 5,00; luna 0,10 / 0,01 / 0,125 / 0,50. A partir do GPT-5.6 a OpenAI cobra a escrita em cache de 30 minutos (1,25× a entrada), que fica ligada por padrão; sem esse termo o custo registrado ficaria abaixo do cobrado.
-- **Alternativas:** `gpt-5.4-mini` (0,75 / 4,50) e `gpt-5.4-nano` (0,20 / 1,25), sugeridos na tarefa por aparecerem na lista da chave: o nano já está marcado como descontinuado (desligamento em 2027-04-01) e custa o dobro do luna. `gpt-5.6-luna` (0,20 / 1,20): também na lista, mas não é o substituto indicado e custa mais. A avaliação não foi refeita nos modelos novos (decisão do Guilherme em 2026-12-11); os números do README são dos modelos antigos.
+- **Alternativas:** `gpt-5.4-mini` (0,75 / 4,50) e `gpt-5.4-nano` (0,20 / 1,25), sugeridos na tarefa por aparecerem na lista da chave: o nano já está marcado como descontinuado (desligamento em 2027-04-01) e custa o dobro do luna. `gpt-5.6-luna` (0,20 / 1,20): também na lista, mas não é o substituto indicado e custa mais. A avaliação não foi refeita nos modelos novos (decisão do Guilherme em 2026-12-11); os números de `docs/agente.md` são dos modelos antigos.
 
 ## 2026-12-11 — Coleta com duas tentativas por hora e guarda da hora corrente
 

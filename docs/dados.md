@@ -26,7 +26,17 @@ A estação **convencional** de Teresina (código OMM 82578), que tem séries de
 (<https://bdmep.inmet.gov.br/>), que pede só um e-mail e manda por ele o link de confirmação e
 depois o zip. O CSV diário (UTF-8, `;`, decimal com ponto, `null` nos faltantes, `;` sobrando no
 fim da linha, cabeçalho `Chave: valor` antes da linha `Data Medicao;...`) é lido por
-`convencional.py`; veja o README para o passo a passo do pedido.
+`convencional.py`.
+
+### Como pedir a série da estação convencional
+
+1. Em <https://bdmep.inmet.gov.br/>, peça os dados **diários** da estação **TERESINA (82578)**
+   desde 1961-01-01, com ponto como separador decimal. Basta um e-mail, sem cadastro.
+2. Salve o CSV recebido em `data/raw/bdmep/teresina_82578.csv`.
+3. Depois de `processar` e `reanalise`, rode `uv run clima-teresina convencional`, que grava
+   `painel/public/dados/convencional.json`.
+
+### Arquivos da A312
 
 Nome do arquivo dentro do zip: `INMET_NE_PI_A312_TERESINA_<DD-MM-AAAA>_A_<DD-MM-AAAA>.CSV`.
 De 2004 a 2019 e em 2025 o arquivo fica numa pasta com o ano (`2019/INMET_...`); em 2020-2024 e

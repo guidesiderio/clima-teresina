@@ -2,6 +2,12 @@
 
 Entradas mais recentes no topo.
 
+## 2026-12-22: documentação enxuta
+
+- README e `AGENTS.md` reescritos. O detalhe que estava no README foi para `docs/arquitetura.md`, `docs/agente.md` e `docs/dados.md`.
+- `STATUS` e `PENDENCIAS-PARA-VOCE.md` apagados: o projeto está concluído, sem pendências, e nada no código os lia.
+- Licença MIT em `LICENSE`; e-mail pessoal fora do `pyproject.toml`; bloqueios de leitura do `.env` e de comandos git destrutivos em `.claude/settings.json`.
+
 ## 2026-12-12 — Projeto concluído
 
 Com o ok do Guilherme, o projeto `clima-teresina` foi marcado como `Completed` no Linear e o `STATUS` passou a `CONCLUIDO`. Daqui em diante só entra manutenção (algo que quebrou), não melhorias novas.

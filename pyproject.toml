@@ -3,7 +3,7 @@ name = "clima-teresina"
 version = "0.1.0"
 description = "Clima de Teresina: histórico horário do INMET (estação A312) mais coleta contínua da OpenWeatherMap"
 authors = [
-    { name = "guidesiderio", email = "guilhermedesiderio23@gmail.com" }
+    { name = "guidesiderio" }
 ]
 readme = "README.md"
 requires-python = ">=3.12"
